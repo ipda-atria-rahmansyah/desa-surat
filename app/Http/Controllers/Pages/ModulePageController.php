@@ -23,7 +23,13 @@ class ModulePageController extends Controller
     public function warga(FilterWargaRequest $request): View|Response
     {
         $query = Warga::query()->orderBy('id_warga');
+
         $term = $request->validated('q');
+        $status = $request->validated('status');
+
+        if ($status !== null && $status !== '') {
+            $query->where('is_active', $status === 'aktif');
+        }
 
         if ($term !== null && $term !== '') {
             $escaped = addcslashes($term, '%_\\');
@@ -191,7 +197,7 @@ class ModulePageController extends Controller
 
         $users = $query->paginate(10)->withQueryString();
 
-        return view('pages.pengaturan.penguna.pengguna', [
+        return view('pages.pengaturan.pengguna.pengguna', [
             'users' => $users,
             'totalUsers' => User::query()->count(),
             'totalOperators' => User::query()->where('role', 'operator')->count(),
@@ -208,7 +214,7 @@ class ModulePageController extends Controller
      */
     public function buatPengguna(): View
     {
-        return view('pages.pengaturan.penguna.pengguna-tambah');
+        return view('pages.pengaturan.pengguna.pengguna-tambah');
     }
 
     /**

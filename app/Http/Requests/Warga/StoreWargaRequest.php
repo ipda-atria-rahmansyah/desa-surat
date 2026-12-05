@@ -13,43 +13,122 @@ class StoreWargaRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'nik' => preg_replace('/[\s-]+/', '', (string) $this->input('nik', '')),
-            'nama_lengkap' => trim((string) $this->input('nama_lengkap', '')),
-            'alamat' => trim((string) $this->input('alamat', '')),
-        ]);
+        $data = [];
+
+        $textFields = [
+            'nama_lengkap',
+            'tempat_lahir',
+            'jenis_kelamin',
+            'alamat',
+            'rt',
+            'rw',
+            'kedusunan',
+            'shdk',
+            'agama',
+            'status_perkawinan',
+            'pendidikan_terakhir',
+            'pekerjaan',
+            'nama_ibu',
+            'nama_ayah',
+        ];
+
+        foreach ($textFields as $field) {
+            $data[$field] = trim((string) $this->input($field, ''));
+        }
+
+        $data['nik'] = preg_replace(
+            '/[\s-]+/',
+            '',
+            (string) $this->input('nik', '')
+        );
+
+        $data['no_kk'] = preg_replace(
+            '/[\s-]+/',
+            '',
+            (string) $this->input('no_kk', '')
+        );
+
+        $this->merge($data);
     }
 
     public function rules(): array
     {
         return [
-            'nik' => ['required', 'string', 'digits:16', 'unique:tbmaster_warga,nik'],
-            'nama_lengkap' => ['required', 'string', 'min:3', 'max:100', "regex:/^[\pL\s\.\,\'\-]+$/u"],
-            'alamat' => ['required', 'string', 'max:255'],
+            'nama_lengkap' => [
+                'required',
+                'string',
+                'min:3',
+                'max:150',
+                "regex:/^[\pL\s\.\,\'\-]+$/u",
+            ],
+
+            'no_kk' => [
+                'nullable',
+                'string',
+                'digits:16',
+            ],
+
+            'nik' => [
+                'required',
+                'string',
+                'digits:16',
+                'unique:tbmaster_warga,nik',
+            ],
+
+            'tempat_lahir' => ['nullable', 'string', 'max:100'],
+            'tanggal_lahir' => ['nullable', 'date', 'before_or_equal:today'],
+            'jenis_kelamin' => ['nullable', 'string', 'max:20'],
+            'alamat' => ['nullable', 'string'],
+            'rt' => ['nullable', 'string', 'regex:/^\d{1,3}$/'],
+            'rw' => ['nullable', 'string', 'regex:/^\d{1,3}$/'],
+            'kedusunan' => ['nullable', 'string', 'max:100'],
+            'shdk' => ['nullable', 'string', 'max:50'],
+            'agama' => ['nullable', 'string', 'max:30'],
+            'status_perkawinan' => ['nullable', 'string', 'max:50'],
+            'pendidikan_terakhir' => ['nullable', 'string', 'max:100'],
+            'pekerjaan' => ['nullable', 'string', 'max:100'],
+            'nama_ibu' => ['nullable', 'string', 'max:150'],
+            'nama_ayah' => ['nullable', 'string', 'max:150'],
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'nik' => 'NIK',
             'nama_lengkap' => 'Nama Lengkap',
+            'no_kk' => 'Nomor KK',
+            'nik' => 'NIK',
+            'tempat_lahir' => 'Tempat Lahir',
+            'tanggal_lahir' => 'Tanggal Lahir',
+            'jenis_kelamin' => 'Jenis Kelamin',
             'alamat' => 'Alamat',
+            'rt' => 'RT',
+            'rw' => 'RW',
+            'kedusunan' => 'Kedusunan',
+            'shdk' => 'SHDK',
+            'agama' => 'Agama',
+            'status_perkawinan' => 'Status Perkawinan',
+            'pendidikan_terakhir' => 'Pendidikan Terakhir',
+            'pekerjaan' => 'Pekerjaan',
+            'nama_ibu' => 'Nama Ibu',
+            'nama_ayah' => 'Nama Ayah',
         ];
     }
 
     public function messages(): array
     {
         return [
-            'nik.required' => ':attribute wajib diisi.',
-            'nik.digits' => ':attribute harus terdiri dari :digits angka.',
+            'required' => ':attribute wajib diisi.',
+            'nik.digits' => ':attribute harus terdiri dari 16 angka.',
             'nik.unique' => ':attribute sudah terdaftar.',
-            'nama_lengkap.required' => ':attribute wajib diisi.',
+            'no_kk.digits' => ':attribute harus terdiri dari 16 angka.',
             'nama_lengkap.min' => ':attribute minimal :min karakter.',
             'nama_lengkap.max' => ':attribute maksimal :max karakter.',
             'nama_lengkap.regex' => ':attribute tidak valid.',
-            'alamat.required' => ':attribute wajib diisi.',
-            'alamat.max' => ':attribute maksimal :max karakter.',
+            'tanggal_lahir.date' => ':attribute harus berupa tanggal yang valid.',
+            'tanggal_lahir.before_or_equal' => ':attribute tidak boleh melebihi hari ini.',
+            'rt.regex' => ':attribute harus berupa angka maksimal 3 digit.',
+            'rw.regex' => ':attribute harus berupa angka maksimal 3 digit.',
         ];
     }
 }

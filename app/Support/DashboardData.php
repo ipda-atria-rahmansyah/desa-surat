@@ -2,30 +2,235 @@
 
 namespace App\Support;
 
+use App\Models\ActivityLog;
+use App\Models\JenisSurat;
+use App\Models\KategoriSurat;
+use App\Models\Surat;
+use App\Models\User;
+use App\Models\Warga;
+use Illuminate\Support\Facades\Auth;
+
 final class DashboardData
 {
     public static function all(): array
     {
+        $user = Auth::user();
+        $isAdmin = $user->role === 'admin';
+
+        /*
+        |--------------------------------------------------------------------------
+        | Statistik Umum Seluruh Desa
+        |--------------------------------------------------------------------------
+        */
+
+        // Surat yang tidak dibatalkan.
+        $activeLetters = Surat::where('status', '!=', 'dibatalkan');
+
+        // Total warga aktif.
+        $totalWargaAktif = Warga::where('is_active', true)->count();
+
+        // Total surat seluruh desa.
+        $totalSurat = (clone $activeLetters)->count();
+
+        // Total surat selesai seluruh desa.
+        $totalSuratSelesai = (clone $activeLetters)
+            ->where('status', 'selesai')
+            ->count();
+
+        // Total pengguna aktif.
+        $totalPenggunaAktif = User::where('is_active', true)->count();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Grafik Surat Berdasarkan Kategori
+        |--------------------------------------------------------------------------
+        */
+
+        $categories = KategoriSurat::withCount([
+            'surat' => function ($query) {
+                $query->where('status', '!=', 'dibatalkan');
+            },
+        ])->get();
+
+        $tones = ['people', 'business', 'welfare', 'other'];
+
+        $categoryData = $categories->values()->map(
+            function ($category, $index) use ($tones) {
+                return [
+                    'name' => $category->nama_kategori,
+                    'value' => $category->surat_count,
+                    'tone' => $tones[$index % count($tones)],
+                ];
+            }
+        )->all();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Statistik Dashboard Berdasarkan Role
+        |--------------------------------------------------------------------------
+        */
+
+        if ($isAdmin) {
+
+            // Dashboard Admin: 6 kartu statistik.
+            $statistics = [
+                [
+                    'label' => 'Total Warga Aktif',
+                    'value' => number_format($totalWargaAktif, 0, ',', '.'),
+                    'note' => 'Warga aktif terdaftar',
+                    'icon' => 'bi-people-fill',
+                    'tone' => 'blue',
+                ],
+                [
+                    'label' => 'Total Surat',
+                    'value' => number_format($totalSurat, 0, ',', '.'),
+                    'note' => 'Seluruh surat desa',
+                    'icon' => 'bi-file-earmark-text-fill',
+                    'tone' => 'green',
+                ],
+                [
+                    'label' => 'Surat Selesai',
+                    'value' => number_format($totalSuratSelesai, 0, ',', '.'),
+                    'note' => 'Surat berstatus selesai',
+                    'icon' => 'bi-check-circle-fill',
+                    'tone' => 'purple',
+                ],
+                [
+                    'label' => 'Kategori Surat',
+                    'value' => number_format(KategoriSurat::count(), 0, ',', '.'),
+                    'note' => 'Kategori tersedia',
+                    'icon' => 'bi-folder-fill',
+                    'tone' => 'orange',
+                ],
+                [
+                    'label' => 'Jenis Surat',
+                    'value' => number_format(JenisSurat::count(), 0, ',', '.'),
+                    'note' => 'Jenis surat terdaftar',
+                    'icon' => 'bi-file-earmark-text-fill',
+                    'tone' => 'purple',
+                ],
+                [
+                    'label' => 'Pengguna Aktif',
+                    'value' => number_format($totalPenggunaAktif, 0, ',', '.'),
+                    'note' => 'Admin dan operator aktif',
+                    'icon' => 'bi-person-check-fill',
+                    'tone' => 'blue',
+                ],
+            ];
+
+            // Admin melihat surat terbaru dari seluruh operator.
+            $letterQuery = clone $activeLetters;
+
+        } else {
+
+            // Total surat yang dibuat operator yang sedang login.
+            $totalSuratOperator = (clone $activeLetters)
+                ->where('user_id', $user->id_user)
+                ->count();
+
+            // Dashboard Operator: 4 kartu statistik.
+            $statistics = [
+                [
+                    'label' => 'Total Warga Aktif',
+                    'value' => number_format($totalWargaAktif, 0, ',', '.'),
+                    'note' => 'Warga aktif seluruh desa',
+                    'icon' => 'bi-people-fill',
+                    'tone' => 'blue',
+                ],
+                [
+                    'label' => 'Surat Saya',
+                    'value' => number_format($totalSuratOperator, 0, ',', '.'),
+                    'note' => 'Surat yang Anda buat',
+                    'icon' => 'bi-file-earmark-text-fill',
+                    'tone' => 'green',
+                ],
+                [
+                    'label' => 'Total Surat Desa',
+                    'value' => number_format($totalSurat, 0, ',', '.'),
+                    'note' => 'Seluruh surat desa',
+                    'icon' => 'bi-files',
+                    'tone' => 'orange',
+                ],
+                [
+                    'label' => 'Surat Selesai',
+                    'value' => number_format($totalSuratSelesai, 0, ',', '.'),
+                    'note' => 'Surat selesai seluruh desa',
+                    'icon' => 'bi-check-circle-fill',
+                    'tone' => 'purple',
+                ],
+            ];
+
+            // Operator hanya melihat surat yang dibuat sendiri.
+            $letterQuery = (clone $activeLetters)
+                ->where('user_id', $user->id_user);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Surat Terbaru
+        |--------------------------------------------------------------------------
+        */
+
+        $letters = $letterQuery
+            ->with(['jenisSurat', 'warga'])
+            ->latest('created_at')
+            ->take(5)
+            ->get()
+            ->map(function ($letter) {
+                return [
+                    'number' => $letter->nomor_surat ?? '-',
+                    'type' => $letter->jenisSurat?->nama_jenis ?? '-',
+                    'resident' => $letter->warga?->nama_lengkap ?? '-',
+                    'date' => $letter->created_at
+                        ? $letter->created_at
+                            ->locale('id')
+                            ->translatedFormat('d M Y')
+                        : '-',
+                    'status' => match ($letter->status) {
+                        'selesai' => 'Selesai',
+                        'draft' => 'Draft',
+                        'dibatalkan' => 'Dibatalkan',
+                        default => $letter->status,
+                    },
+                ];
+            })
+            ->all();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Aktivitas Pengguna Terbaru (Admin)
+        |--------------------------------------------------------------------------
+        */
+
+        $activities = $isAdmin
+            ? ActivityLog::with('user')
+                ->latest('created_at')
+                ->take(5)
+                ->get()
+            : collect();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Data yang Dikirim ke Dashboard
+        |--------------------------------------------------------------------------
+        */
+
         return [
-            'statistics' => [
-                ['label' => 'Total Surat', 'value' => '128', 'note' => '+12% dari bulan lalu', 'icon' => 'bi-file-earmark-text-fill', 'tone' => 'green'],
-                ['label' => 'Warga Terdaftar', 'value' => '1.245', 'note' => '+3% dari bulan lalu', 'icon' => 'bi-people-fill', 'tone' => 'blue'],
-                ['label' => 'Kategori Surat', 'value' => '5', 'note' => 'Kategori tersedia', 'icon' => 'bi-folder-fill', 'tone' => 'orange'],
-                ['label' => 'Jenis Surat', 'value' => '12', 'note' => 'Jenis surat tersedia', 'icon' => 'bi-file-earmark-text-fill', 'tone' => 'purple'],
-            ],
-            'letters' => [
-                ['number' => '140/DS/2025', 'type' => 'Surat Keterangan Domisili', 'resident' => 'Budi Santoso', 'date' => '28 Okt 2025', 'status' => 'Selesai'],
-                ['number' => '139/DS/2025', 'type' => 'Surat Keterangan Usaha', 'resident' => 'Siti Aminah', 'date' => '27 Okt 2025', 'status' => 'Selesai'],
-                ['number' => '138/DS/2025', 'type' => 'Surat Keterangan Tidak Mampu', 'resident' => 'Ahmad Riyadi', 'date' => '27 Okt 2025', 'status' => 'Diproses'],
-                ['number' => '137/DS/2025', 'type' => 'Surat Keterangan Kelahiran', 'resident' => 'Rina Wulandari', 'date' => '26 Okt 2025', 'status' => 'Selesai'],
-                ['number' => '136/DS/2025', 'type' => 'Surat Pengantar SKCK', 'resident' => 'Dedi Kurniawan', 'date' => '25 Okt 2025', 'status' => 'Selesai'],
-            ],
-            'categories' => [
-                ['name' => 'Kependudukan', 'value' => 62, 'tone' => 'people'],
-                ['name' => 'Usaha', 'value' => 28, 'tone' => 'business'],
-                ['name' => 'Kesejahteraan', 'value' => 18, 'tone' => 'welfare'],
-                ['name' => 'Lainnya', 'value' => 20, 'tone' => 'other'],
-            ],
+            'userName' => $user->name,
+            'isAdmin' => $isAdmin,
+            'today' => now()
+                ->locale('id')
+                ->translatedFormat('l, d F Y'),
+
+            'statistics' => $statistics,
+            'letters' => $letters,
+            'categories' => $categoryData,
+
+            'totalCategoryLetters' => array_sum(
+                array_column($categoryData, 'value')
+            ),
+
+            'activities' => $activities,
         ];
     }
 }

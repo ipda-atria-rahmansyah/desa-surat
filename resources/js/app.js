@@ -69,19 +69,156 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
+
+
 window.letterForm = () => ({
-    category: 'Surat Kematian',
-    letterType: 'Surat Keterangan Domisili',
+    category: null,
+    letterType: '',
+    letterTypes: [],
+    isLoadingTypes: false,
+
     nik: '',
     resident: null,
     searchMessage: '',
-    residents: [{ nik: '3201010101010001', name: 'Budi Santoso' }],
+    isSearching: false,
+
     get canContinue() {
-        return Boolean(this.category && this.letterType && this.resident);
+        return Boolean(
+            this.category &&
+            this.letterType &&
+            this.resident &&
+            this.resident.nik === this.nik
+        );
     },
-    searchNik() {
-        this.resident = this.residents.find((item) => item.nik === this.nik) ?? null;
-        this.searchMessage = this.resident ? '' : 'Data warga tidak ditemukan.';
+
+    goToStepFour() {
+        if (!this.canContinue) return;
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/buat-surat/langkah-4';
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+        if (!csrfToken) {
+            console.error('Token CSRF tidak ditemukan.');
+            return;
+        }
+
+        const fields = {
+            _token: csrfToken,
+            kategori_surat_id: this.category,
+            jenis_surat_id: this.letterType,
+            warga_id: this.resident.id_warga,
+        };
+
+        Object.entries(fields).forEach(([name, value]) => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+            form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+    },
+
+    async selectCategory(categoryId) {
+        this.category = categoryId;
+        this.letterType = '';
+        this.letterTypes = [];
+        this.resident = null;
+
+        await this.loadLetterTypes();
+    },
+
+    async loadLetterTypes() {
+        if (!this.category) {
+            this.letterTypes = [];
+            return;
+        }
+
+        this.isLoadingTypes = true;
+
+        try {
+            const templateUrl = document.querySelector('[data-jenis-url]')?.dataset.jenisUrl;
+
+            if (!templateUrl) {
+                throw new Error('URL jenis surat tidak ditemukan.');
+            }
+
+            const url = templateUrl.replace('__ID__', this.category);
+
+            const response = await fetch(url, {
+                headers: {
+                    Accept: 'application/json',
+                },
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || 'Gagal mengambil jenis surat.');
+            }
+
+            this.letterTypes = result.data;
+        } catch (error) {
+            this.letterTypes = [];
+            console.error('Gagal memuat jenis surat:', error);
+        } finally {
+            this.isLoadingTypes = false;
+        }
+    },
+
+    async searchNik() {
+        this.nik = this.nik.trim();
+        this.resident = null;
+        this.searchMessage = '';
+
+        if (!/^\d{16}$/.test(this.nik)) {
+            this.searchMessage = 'NIK harus terdiri dari 16 digit angka.';
+            return;
+        }
+
+        if (this.isSearching) return;
+
+        this.isSearching = true;
+
+        try {
+            const lookupUrl = document.querySelector('[data-lookup-url]')?.dataset.lookupUrl;
+
+            if (!lookupUrl) {
+                throw new Error('URL pencarian warga tidak ditemukan.');
+            }
+
+            const response = await fetch(
+                `${lookupUrl}?nik=${encodeURIComponent(this.nik)}`,
+                {
+                    headers: {
+                        Accept: 'application/json',
+                    },
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.errors?.nik?.[0] ||
+                    result.message ||
+                    'Gagal mencari data warga.'
+                );
+            }
+
+            this.resident = result.data;
+            this.searchMessage = 'Data warga berhasil ditemukan.';
+        } catch (error) {
+            this.resident = null;
+            this.searchMessage = error.message || 'Terjadi kesalahan saat mencari warga.';
+        } finally {
+            this.isSearching = false;
+        }
     },
 });
 window.Alpine = Alpine;

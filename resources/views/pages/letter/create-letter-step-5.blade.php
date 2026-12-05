@@ -3,36 +3,78 @@
 @section('content')
 <div class="app-create-letter">
     <div class="mb-3">
-        <h1 class="app-page-title fw-bold mb-1">Buat Surat</h1>
-        <p class="app-description mb-0">Silakan pilih kategori dan jenis surat, kemudian cari data warga berdasarkan NIK.</p>
+        <h1 class="app-page-title fw-bold mb-1">Konfirmasi Surat</h1>
+        <p class="app-description mb-0">
+            Periksa kembali data surat sebelum disimpan.
+        </p>
     </div>
 
     <x-letter-stepper :current="5" />
 
-    <div class="card app-card app-success-card">
-        <div class="card-body d-flex flex-column align-items-center text-center">
-            <div class="app-success-illustration" aria-hidden="true">
-                <span class="app-success-blob app-success-blob--one"></span>
-                <span class="app-success-blob app-success-blob--two"></span>
-                <span class="app-success-paper"><i class="bi bi-file-earmark-text"></i><b><i class="bi bi-check-lg"></i></b></span>
-                <span class="app-success-rays app-success-rays--one"></span>
-                <span class="app-success-rays app-success-rays--two"></span>
-                <span class="app-success-rays app-success-rays--three"></span>
-            </div>
-            <h2 class="app-success-title fw-bold mb-1">Surat Berhasil Dibuat!</h2>
-            <p class="app-success-description mb-4">Surat Anda telah berhasil dibuat dan siap digunakan.</p>
+    <div class="card app-card">
+        <div class="card-body">
+            <h5 class="fw-bold mb-3">Ringkasan Surat</h5>
 
-            <div class="app-success-details d-flex align-items-center text-start w-100 mb-4">
-                <i class="bi bi-info-circle app-success-details-icon"></i>
-                <div class="app-success-detail-list">
-                    <div><span>Nomor Surat</span><b>:</b><strong>140/SDM/2025</strong></div>
-                    <div><span>Tanggal Surat</span><b>:</b><strong>28 Oktober 2025</strong></div>
-                </div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <tbody>
+                        <tr>
+                            <th width="35%">Kategori Surat</th>
+                            <td>{{ $kategoriSurat->nama_kategori }}</td>
+                        </tr>
+                        <tr>
+                            <th>Jenis Surat</th>
+                            <td>{{ $jenisSurat->nama_jenis }}</td>
+                        </tr>
+                        <tr>
+                            <th>Nama Warga</th>
+                            <td>{{ $warga->nama_lengkap }}</td>
+                        </tr>
+                        <tr>
+                            <th>NIK</th>
+                            <td>{{ $warga->nik }}</td>
+                        </tr>
+                        <tr>
+                            <th>Pejabat Penandatangan</th>
+                            <td>
+                                {{ $pejabat->jabatan }} - {{ $pejabat->nama_pejabat }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Tanggal Surat</th>
+                            <td>
+                                {{ \Carbon\Carbon::parse($details['tanggal_surat'])->format('d-m-Y') }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Keperluan</th>
+                            <td>{{ $details['keperluan'] ?: '-' }}</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
 
-            <a href="{{ route('create-letter-step-1-to-3') }}" class="btn btn-primary app-success-action app-touch-target">
-                <i class="bi bi-file-earmark-plus"></i><span>Buat Surat Lagi</span><i class="bi bi-arrow-right"></i>
-            </a>
+            <div class="alert alert-info mt-3">
+                <i class="bi bi-info-circle me-1"></i>
+                Nomor surat akan dibuat otomatis ketika data dikonfirmasi dan disimpan.
+            </div>
+
+            <div class="d-flex justify-content-between flex-wrap gap-2 mt-4">
+                <a href="{{ route('create-letter-step-4') }}"
+                   class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Kembali
+                </a>
+
+                <form action="{{ route('surat.store') }}" method="POST">
+                    @csrf
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Simpan & Buat Surat
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 </div>

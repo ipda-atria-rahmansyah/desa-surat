@@ -214,6 +214,9 @@ body {
 .app-chart { display: flex; flex-direction: column; align-items: center; }
 .app-donut { width: 160px; height: 160px; flex: 0 0 auto; border-radius: 50%; background: conic-gradient(var(--app-donut-people) 0deg 174.375deg, var(--app-donut-business) 174.375deg 253.125deg, var(--app-donut-welfare) 253.125deg 303.75deg, var(--app-donut-other) 303.75deg 360deg); }
 .app-donut-hole { width: 58%; height: 58%; border-radius: 50%; background: white; }
+.app-donut--empty {
+    background: #e5e7eb;
+}
 .app-chart-total { font-size: 14px; }
 .app-chart-caption { color: var(--app-text-muted); font-size: 10px; }
 .app-legend { width: 100%; max-width: 280px; font-size: 10px; }
@@ -483,3 +486,35 @@ body {
 .app-rekap-months { min-height: 190px; }
 .app-rekap-bar { width: min(48px, 100%); min-height: 12px; border-radius: 6px 6px 0 0; background: var(--app-primary); }
 .app-rekap-progress { width: 120px; height: 8px; }
+/* Switch Status Warga */
+.app-warga-table .form-check-input {
+    width: 2.4rem;
+    height: 1.25rem;
+    margin-top: 0;
+    cursor: pointer;
+    border: 1px solid #adb5bd;
+    background-color: #dee2e6;
+    box-shadow: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.app-warga-table .form-check-input:checked {
+    background-color: var(--app-primary);
+    border-color: var(--app-primary);
+}
+
+.app-warga-table .form-check-input:focus {
+    border-color: var(--app-primary);
+    box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.15);
+}
+
+.app-warga-table .form-check-input:hover {
+    border-color: var(--app-primary);
+}
+
+.app-warga-table .form-check-label {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    user-select: none;
+}

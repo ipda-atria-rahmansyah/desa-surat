@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'surat_document' => [
+        'libreoffice_path' => env('LIBREOFFICE_PATH'),
+        'libreoffice_profile_path' => env('LIBREOFFICE_PROFILE_PATH'),
+        'qpdf_path' => env('QPDF_PATH'),
+        'owner_password' => env('PDF_OWNER_PASSWORD'),
+    ],    
+
 ];

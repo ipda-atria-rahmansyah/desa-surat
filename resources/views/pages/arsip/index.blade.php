@@ -70,9 +70,48 @@
                             <td>{{ $item->jenisSurat?->nama_jenis }}</td>
                             <td class="text-center">
                                 <div class="app-arsip-actions">
-                                    <button class="btn app-arsip-action app-arsip-action--view" type="button" disabled aria-label="Lihat surat" title="Lihat surat"><i class="bi bi-eye-fill" aria-hidden="true"></i></button>
-                                    <button class="btn app-arsip-action app-arsip-action--download" type="button" disabled aria-label="Unduh surat" title="Unduh surat"><i class="bi bi-download" aria-hidden="true"></i></button>
-                                    <button class="btn app-arsip-action app-arsip-action--print" type="button" disabled aria-label="Cetak surat" title="Cetak surat"><i class="bi bi-printer-fill" aria-hidden="true"></i></button>
+                                    @if ($item->file_hasil && $item->file_hash)
+                                        <a
+                                            href="{{ route('surat.pdf', $item->id_surat) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="btn app-arsip-action app-arsip-action--view"
+                                            aria-label="Lihat surat"
+                                            title="Lihat surat"
+                                        >
+                                            <i class="bi bi-eye-fill" aria-hidden="true"></i>
+                                        </a>
+
+                                        <a
+                                            href="{{ route('surat.download', $item->id_surat) }}"
+                                            class="btn app-arsip-action app-arsip-action--download"
+                                            aria-label="Unduh surat"
+                                            title="Unduh surat"
+                                        >
+                                            <i class="bi bi-download" aria-hidden="true"></i>
+                                        </a>
+
+                                        <a
+                                            href="{{ route('surat.pdf', $item->id_surat) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="btn app-arsip-action app-arsip-action--print"
+                                            aria-label="Cetak surat"
+                                            title="Cetak surat"
+                                        >
+                                            <i class="bi bi-printer-fill" aria-hidden="true"></i>
+                                        </a>
+                                    @else
+                                        <button class="btn app-arsip-action app-arsip-action--view" type="button" disabled title="PDF belum tersedia">
+                                            <i class="bi bi-eye-fill" aria-hidden="true"></i>
+                                        </button>
+                                        <button class="btn app-arsip-action app-arsip-action--download" type="button" disabled title="PDF belum tersedia">
+                                            <i class="bi bi-download" aria-hidden="true"></i>
+                                        </button>
+                                        <button class="btn app-arsip-action app-arsip-action--print" type="button" disabled title="PDF belum tersedia">
+                                            <i class="bi bi-printer-fill" aria-hidden="true"></i>
+                                        </button>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

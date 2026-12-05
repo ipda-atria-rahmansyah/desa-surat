@@ -17,12 +17,15 @@ class Warga extends Model
 
     protected $fillable = [
         'nama_lengkap',
+        'is_active',
         'no_kk',
         'nik',
         'tempat_lahir',
         'tanggal_lahir',
         'jenis_kelamin',
         'alamat',
+        'rt',
+        'rw',
         'kedusunan',
         'shdk',
         'agama',
@@ -40,6 +43,7 @@ class Warga extends Model
     {
         return [
             'tanggal_lahir' => 'date',
+            'is_active' => 'boolean',
         ];
     }
 
