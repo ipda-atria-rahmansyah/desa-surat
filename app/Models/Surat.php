@@ -28,6 +28,9 @@ class Surat extends Model
         'tanggal_surat',
         'keperluan',
         'status',
+        'file_hasil',
+        'file_hash',
+        'generated_at',
     ];
 
     protected function casts(): array
@@ -36,6 +39,7 @@ class Surat extends Model
             'tanggal_surat' => 'date',
             'nomor_urut' => 'integer',
             'tahun_nomor' => 'integer',
+            'generated_at' => 'datetime',
         ];
     }
 

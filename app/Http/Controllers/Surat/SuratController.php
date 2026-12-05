@@ -1,0 +1,533 @@
+<?php
+
+namespace App\Http\Controllers\Surat;
+
+use App\Http\Controllers\Controller;
+use App\Models\KategoriSurat;
+use App\Models\JenisSurat;
+use App\Models\Pejabat;
+use App\Models\Warga;
+use App\Models\Surat;
+use App\Models\ActivityLog;
+use App\Models\SuratDetail;
+use App\Services\SuratNumberService;
+use App\Services\SuratDocumentService;
+use App\Services\SuratPdfService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+class SuratController extends Controller
+{
+    public function create()
+    {
+        $kategoriSurat = KategoriSurat::query()
+            ->orderBy('nama_kategori')
+            ->get();
+
+        return view('pages.letter.create-letter-step-1-3', compact('kategoriSurat'));
+    }
+
+    public function jenisByKategori(KategoriSurat $kategoriSurat): JsonResponse
+    {
+        $jenisSurat = JenisSurat::query()
+            ->where('kategori_surat_id', $kategoriSurat->id_kategori_surat)
+            ->where('is_active', true)
+            ->orderBy('nama_jenis')
+            ->get([
+                'id_jenis_surat',
+                'nama_jenis',
+                'deskripsi',
+            ]);
+
+        return response()->json([
+            'data' => $jenisSurat,
+        ]);
+    }
+
+    public function storeStepFour(Request $request)
+    {
+        $validated = $request->validate([
+            'kategori_surat_id' => [
+                'required',
+                'integer',
+                'exists:tbmaster_kategori_surat,id_kategori_surat',
+            ],
+            'jenis_surat_id' => [
+                'required',
+                'integer',
+                'exists:tbmaster_jenis_surat,id_jenis_surat',
+            ],
+            'warga_id' => [
+                'required',
+                'integer',
+                'exists:tbmaster_warga,id_warga',
+            ],
+        ]);
+
+        $jenisSurat = JenisSurat::query()
+            ->where('id_jenis_surat', $validated['jenis_surat_id'])
+            ->where('kategori_surat_id', $validated['kategori_surat_id'])
+            ->where('is_active', true)
+            ->first();
+
+        if (!$jenisSurat) {
+            return back()->withErrors([
+                'jenis_surat_id' => 'Jenis surat tidak sesuai dengan kategori yang dipilih.',
+            ]);
+        }
+
+        $warga = Warga::query()
+            ->where('id_warga', $validated['warga_id'])
+            ->where('is_active', true)
+            ->first();
+
+        if (!$warga) {
+            return back()->withErrors([
+                'warga_id' => 'Data warga tidak aktif atau tidak ditemukan.',
+            ]);
+        }
+
+        session([
+            'draft_surat.step_four' => [
+                'kategori_surat_id' => $validated['kategori_surat_id'],
+                'jenis_surat_id' => $validated['jenis_surat_id'],
+                'warga_id' => $validated['warga_id'],
+            ],
+        ]);
+
+        return redirect()->route('create-letter-step-4');
+    }
+
+    public function showStepFour()
+    {
+        $draft = session('draft_surat.step_four');
+
+        if (!$draft) {
+            return redirect()
+                ->route('create-letter-step-1-to-3')
+                ->with('error', 'Silakan pilih kategori, jenis surat, dan warga terlebih dahulu.');
+        }
+
+        $kategoriSurat = KategoriSurat::findOrFail($draft['kategori_surat_id']);
+        $jenisSurat = JenisSurat::findOrFail($draft['jenis_surat_id']);
+        $warga = Warga::query()
+            ->where('is_active', true)
+            ->findOrFail($draft['warga_id']);
+        $pejabat = Pejabat::aktif()
+            ->orderBy('nama_pejabat')
+            ->get();
+
+        return view('pages.letter.create-letter-step-4', compact(
+            'kategoriSurat',
+            'jenisSurat',
+            'warga',
+            'pejabat'
+        ));
+    }
+
+    public function storeStepFive(Request $request)
+    {
+        $draft = session('draft_surat.step_four');
+
+        if (!$draft) {
+            return redirect()
+                ->route('create-letter-step-1-to-3')
+                ->with('error', 'Silakan pilih data surat terlebih dahulu.');
+        }
+
+        $validated = $request->validate([
+            'pejabat_id' => [
+                'required',
+                'integer',
+                'exists:tbmaster_pejabat,id_pejabat',
+            ],
+            'tanggal_surat' => [
+                'required',
+                'date',
+            ],
+            'keperluan' => [
+                'nullable',
+                'string',
+                'max:2000',
+            ],
+        ]);
+
+        $pejabat = Pejabat::aktif()
+            ->where('id_pejabat', $validated['pejabat_id'])
+            ->first();
+
+        if (!$pejabat) {
+            return back()->withErrors([
+                'pejabat_id' => 'Pejabat tidak aktif atau tidak ditemukan.',
+            ])->withInput();
+        }
+
+        session([
+            'draft_surat.step_four_details' => [
+                'pejabat_id' => $pejabat->id_pejabat,
+                'tanggal_surat' => $validated['tanggal_surat'],
+                'keperluan' => $validated['keperluan'] ?? null,
+            ],
+        ]);
+
+        return redirect()->route('create-letter-step-5');
+    }
+
+
+    public function showStepFive()
+    {
+        $draft = session('draft_surat.step_four');
+        $details = session('draft_surat.step_four_details');
+
+        if (!$draft || !$details) {
+            return redirect()
+                ->route('create-letter-step-4')
+                ->with('error', 'Silakan lengkapi data surat terlebih dahulu.');
+        }
+
+        $kategoriSurat = KategoriSurat::findOrFail(
+            $draft['kategori_surat_id']
+        );
+
+        $jenisSurat = JenisSurat::findOrFail(
+            $draft['jenis_surat_id']
+        );
+
+        $warga = Warga::findOrFail(
+            $draft['warga_id']
+        );
+
+        $pejabat = Pejabat::findOrFail(
+            $details['pejabat_id']
+        );
+
+        return view('pages.letter.create-letter-step-5', compact(
+            'draft',
+            'details',
+            'kategoriSurat',
+            'jenisSurat',
+            'warga',
+            'pejabat'
+        ));
+    }
+
+
+    public function store(
+        Request $request,
+        SuratNumberService $numberService,
+        SuratDocumentService $documentService,
+        SuratPdfService $pdfService
+    )
+    {
+        $draft = session('draft_surat.step_four');
+        $details = session('draft_surat.step_four_details');
+
+        if (!$draft || !$details) {
+            return redirect()
+                ->route('create-letter-step-1-to-3')
+                ->with('error', 'Silakan lengkapi data surat terlebih dahulu.');
+        }
+
+        // Validasi ulang data dari session dan database.
+        $kategori = KategoriSurat::query()
+            ->find($draft['kategori_surat_id']);
+
+        $jenisSurat = JenisSurat::query()
+            ->where('id_jenis_surat', $draft['jenis_surat_id'])
+            ->where('kategori_surat_id', $draft['kategori_surat_id'])
+            ->where('is_active', true)
+            ->first();
+
+        $warga = Warga::query()
+            ->where('id_warga', $draft['warga_id'])
+            ->where('is_active', true)
+            ->first();
+
+        $pejabat = Pejabat::aktif()
+            ->where('id_pejabat', $details['pejabat_id'])
+            ->first();
+
+        if (!$kategori || !$jenisSurat || !$warga || !$pejabat) {
+            return redirect()
+                ->route('create-letter-step-1-to-3')
+                ->with('error', 'Data kategori, jenis surat, warga, atau pejabat sudah tidak valid.');
+        }
+
+        $tanggalSurat = Carbon::parse($details['tanggal_surat']);
+
+        // Penomoran dan penyimpanan surat berada dalam satu transaksi.
+        $surat = DB::transaction(function () use (
+            $numberService,
+            $draft,
+            $details,
+            $kategori,
+            $tanggalSurat
+        ) {
+            $nomor = $numberService->next(
+                (int) $kategori->id_kategori_surat,
+                (int) $tanggalSurat->format('Y'),
+                (int) $tanggalSurat->format('n')
+            );
+
+            $surat = Surat::create([
+                'nomor_urut' => $nomor['nomor_urut'],
+                'nomor_surat' => $nomor['nomor_surat'],
+                'tahun_nomor' => $nomor['tahun_nomor'],
+                'kategori_surat_id' => $draft['kategori_surat_id'],
+                'jenis_surat_id' => $draft['jenis_surat_id'],
+                'warga_id' => $draft['warga_id'],
+                'user_id' => auth()->id(),
+                'pejabat_id' => $details['pejabat_id'],
+                'tanggal_surat' => $tanggalSurat->toDateString(),
+                'keperluan' => $details['keperluan'] ?? null,
+                'status' => 'draft',
+            ]);
+
+            SuratDetail::create([
+                'surat_id' => $surat->id_surat,
+                'field_data' => null,
+            ]);
+
+            return $surat;
+        });
+
+        // Bersihkan draft setelah surat berhasil disimpan.
+        session()->forget('draft_surat.step_four');
+        session()->forget('draft_surat.step_four_details');
+
+        // Buat dokumen DOCX dan PDF setelah surat berhasil disimpan.
+        try {
+            $docxPath = $documentService->generateDocx($surat);
+
+            $relativePath = 'surat/hasil/surat_' . $surat->id_surat . '.pdf';
+            $finalPath = storage_path('app/private/' . $relativePath);
+
+            $hash = $pdfService->generateFinalPdf($docxPath, $finalPath);
+
+            $surat->forceFill([
+                'file_hasil' => $relativePath,
+                'file_hash' => $hash,
+                'generated_at' => now(),
+                'status' => 'selesai',
+            ])->save();
+
+            return redirect()
+                ->route('surat.result', $surat->id_surat)
+                ->with('success', 'Surat berhasil disimpan dan PDF berhasil dibuat.');
+
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return redirect()
+                ->route('surat.result', $surat->id_surat)
+                ->with('warning', 'Surat berhasil disimpan, tetapi PDF gagal dibuat. Silakan coba kembali.');
+        }
+    }
+
+
+    public function showResult($id)
+    {
+        $surat = Surat::query()
+            ->with([
+                'kategoriSurat',
+                'jenisSurat',
+                'warga',
+                'pejabat',
+            ])
+            ->findOrFail($id);
+
+        // Operator hanya boleh melihat surat yang dibuat sendiri.
+        if (
+            auth()->user()->role !== 'admin' &&
+            (int) $surat->user_id !== (int) auth()->id()
+        ) {
+            abort(403, 'Anda tidak memiliki akses untuk melihat surat ini.');
+        }
+
+        return view('pages.letter.letter-result', compact('surat'));
+    }
+
+    public function generateDocument(
+        $id,
+        SuratDocumentService $documentService,
+        SuratPdfService $pdfService
+    ) {
+        $surat = Surat::query()
+            ->with([
+                'kategoriSurat',
+                'jenisSurat',
+                'warga',
+                'pejabat',
+            ])
+            ->findOrFail($id);
+
+        // Operator hanya boleh membuat ulang PDF surat miliknya sendiri.
+        if (
+            auth()->user()->role !== 'admin' &&
+            (int) $surat->user_id !== (int) auth()->id()
+        ) {
+            abort(403, 'Anda tidak memiliki akses ke surat ini.');
+        }
+        
+        if ($surat->status === 'dibatalkan') {
+            return redirect()
+                ->route('surat.result', $surat->id_surat)
+                ->with('error', 'Surat yang sudah dibatalkan tidak dapat dibuatkan PDF ulang.');
+        }
+
+        try {
+            $docxPath = $documentService->generateDocx($surat);
+
+            $relativePath = 'surat/hasil/surat_' . $surat->id_surat . '.pdf';
+            $finalPath = storage_path('app/private/' . $relativePath);
+
+            $hash = $pdfService->generateFinalPdf($docxPath, $finalPath);
+
+            $surat->forceFill([
+                'file_hasil' => $relativePath,
+                'file_hash' => $hash,
+                'generated_at' => now(),
+                'status' => 'selesai',
+            ])->save();
+
+            return redirect()
+                ->route('surat.result', $surat->id_surat)
+                ->with('success', 'PDF surat berhasil dibuat ulang.');
+
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return redirect()
+                ->route('surat.result', $surat->id_surat)
+                ->with('error', 'PDF gagal dibuat. Silakan periksa konfigurasi atau coba kembali.');
+        }
+    }
+
+    public function showPdf($id)
+    {
+        $surat = Surat::query()->findOrFail($id);
+
+        if (empty($surat->file_hasil) || empty($surat->file_hash)) {
+            abort(404, 'File PDF surat belum tersedia.');
+        }
+
+        $filePath = Storage::disk('local')->path($surat->file_hasil);
+
+        if (! is_file($filePath)) {
+            abort(404, 'File PDF tidak ditemukan.');
+        }
+
+        // Periksa integritas file menggunakan SHA-256.
+        $currentHash = hash_file('sha256', $filePath);
+
+        if (
+            $currentHash === false ||
+            ! hash_equals($surat->file_hash, $currentHash)
+        ) {
+            abort(409, 'Integritas file PDF tidak valid. Silakan buat ulang PDF.');
+        }
+
+        return response()->file($filePath, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="surat_' . $surat->id_surat . '.pdf"',
+        ]);
+    }
+
+    public function downloadPdf($id)
+    {
+        $surat = Surat::query()->findOrFail($id);
+
+        if (empty($surat->file_hasil) || empty($surat->file_hash)) {
+            abort(404, 'File PDF surat belum tersedia.');
+        }
+
+        $filePath = Storage::disk('local')->path($surat->file_hasil);
+
+        if (! is_file($filePath)) {
+            abort(404, 'File PDF tidak ditemukan.');
+        }
+
+        // Periksa integritas file menggunakan SHA-256.
+        $currentHash = hash_file('sha256', $filePath);
+
+        if (
+            $currentHash === false ||
+            ! hash_equals($surat->file_hash, $currentHash)
+        ) {
+            abort(409, 'Integritas file PDF tidak valid. Silakan buat ulang PDF.');
+        }
+
+        return response()->download(
+            $filePath,
+            'surat_' . $surat->id_surat . '.pdf',
+            ['Content-Type' => 'application/pdf']
+        );
+    }
+
+
+    public function cancel(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'alasan' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $berhasil = DB::transaction(function () use ($id, $validated) {
+            $surat = Surat::query()
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            // Admin boleh membatalkan semua surat.
+            // Operator hanya boleh membatalkan surat miliknya.
+            if (
+                auth()->user()->role !== 'admin' &&
+                (int) $surat->user_id !== (int) auth()->id()
+            ) {
+                abort(403, 'Anda tidak memiliki akses untuk membatalkan surat ini.');
+            }
+
+            // Surat yang sudah dibatalkan tidak boleh dibatalkan ulang.
+            if ($surat->status === 'dibatalkan') {
+                return false;
+            }
+
+            $statusSebelum = $surat->status;
+
+            $surat->forceFill([
+                'status' => 'dibatalkan',
+            ])->save();
+
+            ActivityLog::create([
+                'user_id' => auth()->id(),
+                'activity' => 'CANCEL',
+                'module' => 'surat',
+                'description' => 'Surat nomor ' . $surat->nomor_surat
+                    . ' dibatalkan. Alasan: ' . $validated['alasan'],
+                'record_id' => $surat->id_surat,
+                'old_values' => [
+                    'status' => $statusSebelum,
+                ],
+                'new_values' => [
+                    'status' => 'dibatalkan',
+                    'alasan' => $validated['alasan'],
+                ],
+            ]);
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return redirect()
+                ->route('surat.result', $id)
+                ->with('error', 'Surat sudah berstatus dibatalkan.');
+        }
+
+        return redirect()
+            ->route('surat.result', $id)
+            ->with('success', 'Surat berhasil dibatalkan.');
+    }
+
+
+}
