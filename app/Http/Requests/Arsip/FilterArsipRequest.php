@@ -29,6 +29,7 @@ class FilterArsipRequest extends FormRequest
             'q' => is_string($this->q) ? trim($this->q) : $this->q,
             'tanggal_mulai' => is_string($this->tanggal_mulai) ? trim($this->tanggal_mulai) : $this->tanggal_mulai,
             'tanggal_selesai' => is_string($this->tanggal_selesai) ? trim($this->tanggal_selesai) : $this->tanggal_selesai,
+            'status' => is_string($this->status) ? trim($this->status) : $this->status,
         ]);
     }
 
@@ -43,6 +44,8 @@ class FilterArsipRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:100'],
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'status' => ['nullable', 'in:draft,selesai,dibatalkan'],
+            'status.in' => 'Status surat tidak valid.',
         ];
     }
 
@@ -73,6 +76,7 @@ class FilterArsipRequest extends FormRequest
             'q' => 'Pencarian',
             'tanggal_mulai' => 'Tanggal mulai',
             'tanggal_selesai' => 'Tanggal selesai',
+            'status' => 'Status surat',
         ];
     }
 }

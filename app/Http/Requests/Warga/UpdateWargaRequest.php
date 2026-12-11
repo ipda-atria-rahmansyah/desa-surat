@@ -78,7 +78,7 @@ class UpdateWargaRequest extends FormRequest
             ],
 
             'tempat_lahir' => ['nullable', 'string', 'max:100'],
-            'tanggal_lahir' => ['nullable', 'date', 'before_or_equal:today'],
+            'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
             'jenis_kelamin' => ['nullable', 'string', 'max:20'],
             'alamat' => ['nullable', 'string'],
             'rt' => ['nullable', 'string', 'regex:/^\d{1,3}$/'],

@@ -204,7 +204,8 @@ final class DashboardData
 
         $activities = $isAdmin
             ? ActivityLog::with('user')
-                ->latest('created_at')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id_activity_log')
                 ->take(5)
                 ->get()
             : collect();

@@ -102,4 +102,18 @@ class Surat extends Model
             'id_surat'
         );
     }
+
+    /**
+     * Mengambil catatan pembatalan surat.
+     */
+    public function pembatalan(): HasOne
+    {
+        return $this->hasOne(
+            ActivityLog::class,
+            'record_id',
+            'id_surat'
+        )
+            ->where('module', 'surat')
+            ->where('activity', 'CANCEL');
+    }
 }

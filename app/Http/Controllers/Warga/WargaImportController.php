@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Warga;
 
+use App\Models\ActivityLog;
 use App\Exports\WargaTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Imports\WargaImport;
@@ -158,7 +159,7 @@ class WargaImportController extends Controller
                     'no_kk' => ['nullable', 'string', 'digits:16'],
                     'nik' => ['required', 'string', 'digits:16'],
                     'tempat_lahir' => ['nullable', 'string', 'max:100'],
-                    'tanggal_lahir' => ['nullable', 'date', 'before_or_equal:today'],
+                    'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
                     'jenis_kelamin' => ['nullable', 'string', 'max:20'],
                     'alamat' => ['nullable', 'string'],
                     'rt' => ['nullable', 'string', 'regex:/^\d{1,3}$/'],
@@ -302,7 +303,7 @@ class WargaImportController extends Controller
                     'no_kk' => ['nullable', 'string', 'digits:16'],
                     'nik' => ['required', 'string', 'digits:16'],
                     'tempat_lahir' => ['nullable', 'string', 'max:100'],
-                    'tanggal_lahir' => ['nullable', 'date', 'before_or_equal:today'],
+                    'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
                     'jenis_kelamin' => ['nullable', 'string', 'max:20'],
                     'alamat' => ['nullable', 'string'],
                     'rt' => ['nullable', 'string', 'regex:/^\d{1,3}$/'],
@@ -350,11 +351,24 @@ class WargaImportController extends Controller
             if ($savedCount > 0) {
                 DB::transaction(function () use ($validRows, $desa, $userId) {
                     foreach ($validRows as $data) {
-                        Warga::create([
+                        $warga = Warga::create([
                             ...$data,
                             'desa_id' => $desa->id_desa,
                             'create_by' => $userId,
                             'is_active' => true,
+                        ]);
+
+                        ActivityLog::create([
+                            'user_id' => $userId,
+                            'activity' => 'CREATE',
+                            'module' => 'warga',
+                            'description' => 'Import data warga: ' . $warga->nama_lengkap,
+                            'record_id' => $warga->getKey(),
+                            'old_values' => null,
+                            'new_values' => $warga->only([
+                                'nama_lengkap',
+                                'kedusunan',
+                            ]),
                         ]);
                     }
                 });

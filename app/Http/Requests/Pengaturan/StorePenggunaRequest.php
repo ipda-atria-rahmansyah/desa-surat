@@ -24,7 +24,13 @@ class StorePenggunaRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'username' => ['required', 'alpha_dash', 'min:4', 'max:50', 'unique:tbmaster_users,username'],
             'role' => ['required', 'in:admin,operator'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'confirmed',
+                'regex:/^(?=.*[A-Za-z])(?=.*\d).+$/',
+            ],
             'is_active' => ['nullable', 'boolean'],
         ];
     }
@@ -61,6 +67,7 @@ class StorePenggunaRequest extends FormRequest
             'min' => ':attribute minimal :min karakter.',
             'max' => ':attribute maksimal :max karakter.',
             'in' => ':attribute tidak valid.',
+            'password.regex' => 'Kata sandi harus mengandung minimal satu huruf dan satu angka.',
         ];
     }
 }

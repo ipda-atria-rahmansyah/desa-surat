@@ -13,10 +13,6 @@ class SuratPdfService
     /**
      * Mengubah DOCX hasil generator menjadi PDF sementara.
      */
-
-    /**
-     * Mengubah DOCX hasil generator menjadi PDF sementara.
-     */
     public function convertToPdf(string $docxPath): string
     {
         if (! is_file($docxPath)) {
@@ -179,10 +175,6 @@ class SuratPdfService
             }
 
             File::ensureDirectoryExists(dirname($finalPath));
-
-            if (is_file($finalPath)) {
-                File::delete($finalPath);
-            }
 
             if (! File::move($protectedTempPath, $finalPath)) {
                 throw new RuntimeException('PDF final gagal disimpan.');

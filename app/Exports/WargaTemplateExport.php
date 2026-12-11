@@ -62,6 +62,10 @@ class WargaTemplateExport implements FromArray, WithHeadings, WithColumnFormatti
 
         $sheet->getRowDimension(1)->setRowHeight(30);
 
+        $sheet->getComment('E1')
+            ->getText()
+            ->createTextRun('WAJIB DIISI. Format tanggal: dd-mm-yyyy. Tidak boleh melebihi hari ini.');
+
         return [];
     }
 }
