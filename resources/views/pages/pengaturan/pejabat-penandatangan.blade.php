@@ -69,7 +69,36 @@
                             <td>{{ $item->jabatan }}</td>
                             <td><div class="d-flex align-items-center gap-2"><div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" @checked($item->status_aktif) disabled aria-label="Status {{ $item->nama_pejabat }}"></div><span class="badge rounded-pill {{ $item->status_aktif ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' }}">{{ $item->status_aktif ? 'Aktif' : 'Nonaktif' }}</span></div></td>
                             <td>{{ $item->updated_at?->locale('id')->translatedFormat('d M Y H:i') }}</td>
-                            <td class="text-center"><div class="d-inline-flex gap-2"><button class="btn btn-sm btn-outline-primary" type="button" disabled aria-disabled="true" aria-label="Ubah {{ $item->nama_pejabat }}"><i class="bi bi-pencil-fill" aria-hidden="true"></i></button><button class="btn btn-sm btn-outline-danger" type="button" disabled aria-disabled="true" aria-label="Hapus {{ $item->nama_pejabat }}"><i class="bi bi-trash-fill" aria-hidden="true"></i></button></div></td>
+                            <td class="text-center">
+                                <div class="d-inline-flex gap-2">
+                                    <a
+                                        href="{{ route('settings.pejabat-penandatangan.edit', $item) }}"
+                                        class="btn btn-sm btn-outline-primary"
+                                        aria-label="Ubah {{ $item->nama_pejabat }}"
+                                        title="Edit Pejabat"
+                                    >
+                                        <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                                    </a>
+
+                                    <form
+                                        action="{{ route('settings.pejabat-penandatangan.destroy', $item) }}"
+                                        method="POST"
+                                        onsubmit="return confirm('Yakin ingin menghapus pejabat {{ $item->nama_pejabat }}? Data yang sudah dihapus tidak dapat dikembalikan.');"
+                                    >
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <button
+                                            class="btn btn-sm btn-outline-danger"
+                                            type="submit"
+                                            aria-label="Hapus {{ $item->nama_pejabat }}"
+                                            title="Hapus Pejabat"
+                                        >
+                                            <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr><td class="text-center text-body-secondary py-4" colspan="6">Data pejabat tidak ditemukan.</td></tr>

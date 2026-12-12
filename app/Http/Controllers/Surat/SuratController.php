@@ -17,7 +17,9 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Cache;
 
 class SuratController extends Controller
 {
@@ -290,6 +292,19 @@ class SuratController extends Controller
                 'surat_id' => $surat->id_surat,
                 'field_data' => null,
             ]);
+            ActivityLog::create([
+                'user_id' => auth()->id(),
+                'activity' => 'CREATE',
+                'module' => 'surat',
+                'description' => 'Membuat surat: ' . $surat->nomor_surat,
+                'record_id' => $surat->id_surat,
+                'old_values' => null,
+                'new_values' => [
+                    'nomor_surat' => $surat->nomor_surat,
+                    'tanggal_surat' => $surat->tanggal_surat,
+                    'status' => $surat->status,
+                ],
+            ]);
 
             return $surat;
         });
@@ -298,21 +313,82 @@ class SuratController extends Controller
         session()->forget('draft_surat.step_four');
         session()->forget('draft_surat.step_four_details');
 
+        $pdfLock = Cache::lock('surat-pdf-' . $surat->id_surat, 43200);
+
+        if (! $pdfLock->get()) {
+            return redirect()
+                ->route('surat.result', $surat->id_surat)
+                ->with('warning', 'PDF surat ini sedang diproses. Silakan coba beberapa saat lagi.');
+        }
+
         // Buat dokumen DOCX dan PDF setelah surat berhasil disimpan.
+        $docxPath = null;
+        $backupPath = null;
+        $previousPdfMoved = false;
+        $newPdfInstalled = false;
+        $databaseUpdated = false;
+
         try {
             $docxPath = $documentService->generateDocx($surat);
 
             $relativePath = 'surat/hasil/surat_' . $surat->id_surat . '.pdf';
             $finalPath = storage_path('app/private/' . $relativePath);
 
-            $hash = $pdfService->generateFinalPdf($docxPath, $finalPath);
+            File::ensureDirectoryExists(dirname($finalPath));
 
-            $surat->forceFill([
-                'file_hasil' => $relativePath,
-                'file_hash' => $hash,
-                'generated_at' => now(),
-                'status' => 'selesai',
-            ])->save();
+            // Amankan PDF lama jika tersedia.
+            if (File::exists($finalPath)) {
+                $backupPath = $finalPath . '.backup-' . bin2hex(random_bytes(8));
+
+                if (!File::move($finalPath, $backupPath)) {
+                    throw new \RuntimeException('PDF lama gagal diamankan.');
+                }
+
+                $previousPdfMoved = true;
+            }
+
+            // Buat PDF baru.
+            $hash = $pdfService->generateFinalPdf($docxPath, $finalPath);
+            $newPdfInstalled = true;
+
+            // Simpan metadata PDF dalam transaksi database.
+            DB::transaction(function () use ($surat, $relativePath, $hash) {
+                $suratTerkunci = Surat::query()
+                    ->lockForUpdate()
+                    ->findOrFail($surat->id_surat);
+
+                if ($suratTerkunci->status === 'dibatalkan') {
+                    throw new \RuntimeException(
+                        'Surat sudah dibatalkan dan tidak dapat diperbarui PDF-nya.'
+                    );
+                }
+
+                $suratTerkunci->forceFill([
+                    'file_hasil' => $relativePath,
+                    'file_hash' => $hash,
+                    'generated_at' => now(),
+                    'status' => 'selesai',
+                ])->save();
+            });
+
+            $databaseUpdated = true;
+
+            // Transaksi berhasil, bersihkan backup tanpa menggagalkan PDF baru.
+            if ($backupPath && File::exists($backupPath)) {
+                try {
+                    if (!File::delete($backupPath)) {
+                        report(new \RuntimeException(
+                            'PDF backup gagal dihapus: ' . $backupPath
+                        ));
+                    }
+                } catch (\Throwable $cleanupException) {
+                    report(new \RuntimeException(
+                        'Terjadi exception saat menghapus PDF backup: ' . $backupPath,
+                        0,
+                        $cleanupException
+                    ));
+                }
+            }
 
             return redirect()
                 ->route('surat.result', $surat->id_surat)
@@ -321,9 +397,53 @@ class SuratController extends Controller
         } catch (\Throwable $exception) {
             report($exception);
 
+            // Buang PDF baru jika sudah terpasang.
+            if (!$databaseUpdated) {
+                if ($newPdfInstalled && File::exists($finalPath)) {
+                    try {
+                        if (!File::delete($finalPath)) {
+                            report(new \RuntimeException(
+                                'PDF baru gagal dihapus saat proses rollback: ' . $finalPath
+                            ));
+                        }
+                    } catch (\Throwable $deleteException) {
+                        report(new \RuntimeException(
+                            'Terjadi exception saat menghapus PDF baru: ' . $finalPath,
+                            0,
+                            $deleteException
+                        ));
+                    }
+                }
+
+                if ($previousPdfMoved && $backupPath && File::exists($backupPath)) {
+                    try {
+                        if (!File::move($backupPath, $finalPath)) {
+                            report(new \RuntimeException(
+                                'PDF lama gagal dipulihkan dari backup: ' . $backupPath
+                            ));
+                        }
+                    } catch (\Throwable $restoreException) {
+                        report(new \RuntimeException(
+                            'Terjadi exception saat memulihkan PDF lama dari backup: ' . $backupPath,
+                            0,
+                            $restoreException
+                        ));
+                    }
+                }
+            }
+
             return redirect()
                 ->route('surat.result', $surat->id_surat)
                 ->with('warning', 'Surat berhasil disimpan, tetapi PDF gagal dibuat. Silakan coba kembali.');
+
+        } finally {
+            try {
+                if ($docxPath && File::exists($docxPath)) {
+                    File::delete($docxPath);
+                }
+            } finally {
+                $pdfLock->release();
+            }
         }
     }
 
@@ -378,20 +498,82 @@ class SuratController extends Controller
                 ->with('error', 'Surat yang sudah dibatalkan tidak dapat dibuatkan PDF ulang.');
         }
 
+        $pdfLock = Cache::lock('surat-pdf-' . $surat->id_surat, 43200);
+
+        if (! $pdfLock->get()) {
+            return redirect()
+                ->route('surat.result', $surat->id_surat)
+                ->with('warning', 'PDF surat ini sedang diproses. Silakan coba beberapa saat lagi.');
+        }
+
+
+        $docxPath = null;
+        $backupPath = null;
+        $previousPdfMoved = false;
+        $newPdfInstalled = false;
+        $databaseUpdated = false;
+
         try {
             $docxPath = $documentService->generateDocx($surat);
 
             $relativePath = 'surat/hasil/surat_' . $surat->id_surat . '.pdf';
             $finalPath = storage_path('app/private/' . $relativePath);
 
-            $hash = $pdfService->generateFinalPdf($docxPath, $finalPath);
+            File::ensureDirectoryExists(dirname($finalPath));
 
-            $surat->forceFill([
-                'file_hasil' => $relativePath,
-                'file_hash' => $hash,
-                'generated_at' => now(),
-                'status' => 'selesai',
-            ])->save();
+            // Amankan PDF lama jika tersedia.
+            if (File::exists($finalPath)) {
+                $backupPath = $finalPath . '.backup-' . bin2hex(random_bytes(8));
+
+                if (!File::move($finalPath, $backupPath)) {
+                    throw new \RuntimeException('PDF lama gagal diamankan.');
+                }
+
+                $previousPdfMoved = true;
+            }
+
+            // Buat PDF baru.
+            $hash = $pdfService->generateFinalPdf($docxPath, $finalPath);
+            $newPdfInstalled = true;
+
+            // Simpan metadata PDF dalam transaksi database.
+            DB::transaction(function () use ($surat, $relativePath, $hash) {
+                $suratTerkunci = Surat::query()
+                    ->lockForUpdate()
+                    ->findOrFail($surat->id_surat);
+
+                if ($suratTerkunci->status === 'dibatalkan') {
+                    throw new \RuntimeException(
+                        'Surat sudah dibatalkan dan tidak dapat diperbarui PDF-nya.'
+                    );
+                }
+
+                $suratTerkunci->forceFill([
+                    'file_hasil' => $relativePath,
+                    'file_hash' => $hash,
+                    'generated_at' => now(),
+                    'status' => 'selesai',
+                ])->save();
+            });
+
+            $databaseUpdated = true;
+
+            // Transaksi berhasil, bersihkan backup tanpa menggagalkan PDF baru.
+            if ($backupPath && File::exists($backupPath)) {
+                try {
+                    if (!File::delete($backupPath)) {
+                        report(new \RuntimeException(
+                            'PDF backup gagal dihapus: ' . $backupPath
+                        ));
+                    }
+                } catch (\Throwable $cleanupException) {
+                    report(new \RuntimeException(
+                        'Terjadi exception saat menghapus PDF backup: ' . $backupPath,
+                        0,
+                        $cleanupException
+                    ));
+                }
+            }
 
             return redirect()
                 ->route('surat.result', $surat->id_surat)
@@ -400,15 +582,61 @@ class SuratController extends Controller
         } catch (\Throwable $exception) {
             report($exception);
 
+            if (!$databaseUpdated) {
+                if ($newPdfInstalled && File::exists($finalPath)) {
+                    try {
+                        if (!File::delete($finalPath)) {
+                            report(new \RuntimeException(
+                                'PDF baru gagal dihapus saat proses rollback: ' . $finalPath
+                            ));
+                        }
+                    } catch (\Throwable $deleteException) {
+                        report(new \RuntimeException(
+                            'Terjadi exception saat menghapus PDF baru: ' . $finalPath,
+                            0,
+                            $deleteException
+                        ));
+                    }
+                }
+
+                if ($previousPdfMoved && $backupPath && File::exists($backupPath)) {
+                    try {
+                        if (!File::move($backupPath, $finalPath)) {
+                            report(new \RuntimeException(
+                                'PDF lama gagal dipulihkan dari backup: ' . $backupPath
+                            ));
+                        }
+                    } catch (\Throwable $restoreException) {
+                        report(new \RuntimeException(
+                            'Terjadi exception saat memulihkan PDF lama dari backup: ' . $backupPath,
+                            0,
+                            $restoreException
+                        ));
+                    }
+                }
+            }
+
             return redirect()
                 ->route('surat.result', $surat->id_surat)
                 ->with('error', 'PDF gagal dibuat. Silakan periksa konfigurasi atau coba kembali.');
+
+        } finally {
+            try {
+                if ($docxPath && File::exists($docxPath)) {
+                    File::delete($docxPath);
+                }
+            } finally {
+                $pdfLock->release();
+            }
         }
     }
 
     public function showPdf($id)
     {
         $surat = Surat::query()->findOrFail($id);
+        if ($surat->status === 'dibatalkan') {
+            abort(403, 'Surat yang sudah dibatalkan tidak dapat dilihat.');
+        }
 
         if (empty($surat->file_hasil) || empty($surat->file_hash)) {
             abort(404, 'File PDF surat belum tersedia.');
@@ -439,6 +667,9 @@ class SuratController extends Controller
     public function downloadPdf($id)
     {
         $surat = Surat::query()->findOrFail($id);
+        if ($surat->status === 'dibatalkan') {
+            abort(403, 'Surat yang sudah dibatalkan tidak dapat diunduh.');
+        }
 
         if (empty($surat->file_hasil) || empty($surat->file_hash)) {
             abort(404, 'File PDF surat belum tersedia.');
@@ -531,3 +762,4 @@ class SuratController extends Controller
 
 
 }
+

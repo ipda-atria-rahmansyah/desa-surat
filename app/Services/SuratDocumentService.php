@@ -22,9 +22,23 @@ class SuratDocumentService
             'pejabat',
         ]);
 
+        if (!$surat->jenisSurat) {
+            throw new RuntimeException(
+                'Jenis surat tidak ditemukan.'
+            );
+        }
+
         if (!$surat->pejabat) {
             throw new RuntimeException(
                 'Pejabat penandatangan belum ditentukan.'
+            );
+        }
+
+        if (
+            empty(trim((string) $surat->pejabat->jabatan))
+        ) {
+            throw new RuntimeException(
+                'Jabatan pejabat penandatangan belum diisi.'
             );
         }
 
@@ -78,8 +92,11 @@ class SuratDocumentService
 
         $template = $this->resolveTemplate($surat);
 
-        // Periksa data wajib warga.
+        // Periksa data wajib surat, warga, dan pejabat.
         $requiredFields = [
+            'nomor_surat' => $surat->nomor_surat,
+            'nama_pejabat' => $pejabat->nama_pejabat,
+            'jabatan' => $pejabat->jabatan,
             'nik' => $warga->nik,
             'nama_lengkap' => $warga->nama_lengkap,
             'tempat_lahir' => $warga->tempat_lahir,
@@ -94,7 +111,7 @@ class SuratDocumentService
         foreach ($requiredFields as $field => $value) {
             if ($value === null || trim((string) $value) === '') {
                 throw new RuntimeException(
-                    "Data wajib warga atau surat belum lengkap: {$field}."
+                    "Data wajib surat, warga, atau pejabat belum lengkap: {$field}."
                 );
             }
         }
@@ -164,14 +181,36 @@ class SuratDocumentService
             . DIRECTORY_SEPARATOR
             . 'surat_' . $surat->getKey() . '.docx';
 
-        $processor->saveAs($outputPath);
+        $tempPath = $outputPath
+            . '.'
+            . uniqid('', true)
+            . '.tmp';
 
-        if (!File::exists($outputPath)) {
-            throw new RuntimeException(
-                'Dokumen DOCX gagal dibuat.'
-            );
+        try {
+            $processor->saveAs($tempPath);
+
+            if (
+                !File::exists($tempPath) ||
+                File::size($tempPath) === 0
+            ) {
+                throw new RuntimeException(
+                    'Dokumen DOCX gagal dibuat.'
+                );
+            }
+
+            if (!File::move($tempPath, $outputPath)) {
+                throw new RuntimeException(
+                    'Dokumen DOCX gagal dipindahkan ke lokasi final.'
+                );
+            }
+
+            return $outputPath;
+        } catch (\Throwable $exception) {
+            if (File::exists($tempPath)) {
+                File::delete($tempPath);
+            }
+
+            throw $exception;
         }
-
-        return $outputPath;
     }
 }

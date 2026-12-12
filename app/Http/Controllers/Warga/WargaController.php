@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Warga;
 
+use App\Models\ActivityLog;
+use Illuminate\Support\Facades\DB;
 use App\Exports\WargaExport;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Controllers\Controller;
@@ -22,14 +24,28 @@ class WargaController extends Controller
 
     public function store(StoreWargaRequest $request, ActivityRecorder $activityRecorder): RedirectResponse
     {
-        $desa = Desa::query()->orderBy('id_desa')->firstOrFail();
+        DB::transaction(function () use ($request) {
+            $desa = Desa::query()->orderBy('id_desa')->firstOrFail();
 
-        $warga = Warga::create([
-            ...$request->validated(),
-            'desa_id' => $desa->getKey(),
-            'create_by' => $request->user()->getAuthIdentifier(),
-        ]);
-        $activityRecorder->record('CREATE', 'Warga', 'Data warga baru berhasil disimpan.', $warga);
+            $warga = Warga::create([
+                ...$request->validated(),
+                'desa_id' => $desa->getKey(),
+                'create_by' => $request->user()->getAuthIdentifier(),
+            ]);
+
+            ActivityLog::create([
+                'user_id' => $request->user()->getAuthIdentifier(),
+                'activity' => 'CREATE',
+                'module' => 'warga',
+                'description' => 'Menambahkan data warga: ' . $warga->nama_lengkap,
+                'record_id' => $warga->getKey(),
+                'old_values' => null,
+                'new_values' => $warga->only([
+                    'nama_lengkap',
+                    'kedusunan',
+                ]),
+            ]);
+        });
 
         return to_route('warga.index')
             ->with('success', 'Data warga berhasil disimpan.');
@@ -51,10 +67,30 @@ class WargaController extends Controller
         UpdateWargaRequest $request,
         Warga $warga
     ): RedirectResponse {
-        $warga->update([
-            ...$request->validated(),
-            'modify_by' => $request->user()->getAuthIdentifier(),
-        ]);
+        DB::transaction(function () use ($request, $warga) {
+            $oldValues = $warga->only([
+                'nama_lengkap',
+                'kedusunan',
+            ]);
+
+            $warga->update([
+                ...$request->validated(),
+                'modify_by' => $request->user()->getAuthIdentifier(),
+            ]);
+
+            ActivityLog::create([
+                'user_id' => $request->user()->getAuthIdentifier(),
+                'activity' => 'UPDATE',
+                'module' => 'warga',
+                'description' => 'Memperbarui data warga: ' . $warga->nama_lengkap,
+                'record_id' => $warga->getKey(),
+                'old_values' => $oldValues,
+                'new_values' => $warga->only([
+                    'nama_lengkap',
+                    'kedusunan',
+                ]),
+            ]);
+        });
 
         return to_route('warga.index')
             ->with('success', 'Data warga berhasil diperbarui.');
@@ -62,17 +98,36 @@ class WargaController extends Controller
 
     public function toggleStatus(Warga $warga): RedirectResponse
     {
-        $newStatus = !$warga->is_active;
+        DB::transaction(function () use ($warga) {
+            $oldStatus = $warga->is_active;
+            $newStatus = !$oldStatus;
 
-        $warga->update([
-            'is_active' => $newStatus,
-            'modify_by' => request()->user()->getAuthIdentifier(),
-        ]);
+            $warga->update([
+                'is_active' => $newStatus,
+                'modify_by' => request()->user()->getAuthIdentifier(),
+            ]);
+
+            ActivityLog::create([
+                'user_id' => request()->user()->getAuthIdentifier(),
+                'activity' => 'UPDATE',
+                'module' => 'warga',
+                'description' => $newStatus
+                    ? 'Mengaktifkan data warga: ' . $warga->nama_lengkap
+                    : 'Menonaktifkan data warga: ' . $warga->nama_lengkap,
+                'record_id' => $warga->getKey(),
+                'old_values' => [
+                    'is_active' => $oldStatus,
+                ],
+                'new_values' => [
+                    'is_active' => $newStatus,
+                ],
+            ]);
+        });
 
         return to_route('warga.index')
             ->with(
                 'success',
-                $newStatus
+                $warga->is_active
                     ? 'Data warga berhasil diaktifkan.'
                     : 'Data warga berhasil dinonaktifkan.'
             );

@@ -86,14 +86,22 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekapitulasi-surat', [ModulePageController::class, 'rekap'])->name('rekap.index');
     Route::middleware('role:admin')->prefix('pengaturan')->name('settings.')->group(function () {
         Route::get('/', fn () => redirect()->route('settings.pengguna'))->name('index');
+
         Route::get('/pengguna', [ModulePageController::class, 'pengguna'])->name('pengguna');
         Route::get('/pengguna/tambah', [ModulePageController::class, 'buatPengguna'])->name('pengguna.create');
         Route::post('/pengguna', [ModulePageController::class, 'simpanPengguna'])->name('pengguna.store');
+        Route::get('/pengguna/{user}/edit', [ModulePageController::class, 'editPengguna'])->name('pengguna.edit');
+        Route::put('/pengguna/{user}', [ModulePageController::class, 'updatePengguna'])->name('pengguna.update');
         Route::post('/pengguna/{user}/toggle-status', [ModulePageController::class, 'toggleStatusPengguna'])->name('pengguna.toggle-status');
+        Route::delete('/pengguna/{user}', [ModulePageController::class, 'hapusPengguna'])->name('pengguna.destroy');
         Route::get('/pejabat-penandatangan', [ModulePageController::class, 'pejabatPenandatangan'])->name('pejabat-penandatangan');
         // Form tambah pejabat penandatangan; hanya Admin yang dapat membuka dan menyimpan data.
         Route::get('/pejabat-penandatangan/tambah', [PejabatController::class, 'create'])->name('pejabat-penandatangan.create');
         Route::post('/pejabat-penandatangan', [PejabatController::class, 'store'])->name('pejabat-penandatangan.store');
+
+        Route::get('/pejabat-penandatangan/{pejabat}/edit', [PejabatController::class, 'edit'])->name('pejabat-penandatangan.edit');
+        Route::put('/pejabat-penandatangan/{pejabat}', [PejabatController::class, 'update'])->name('pejabat-penandatangan.update');
+        Route::delete('/pejabat-penandatangan/{pejabat}', [PejabatController::class, 'destroy'])->name('pejabat-penandatangan.destroy');
         Route::get('/data-desa', [DesaController::class, 'show'])->name('data-desa');
         Route::patch('/data-desa', [DesaController::class, 'update'])->name('data-desa.update');
     });
