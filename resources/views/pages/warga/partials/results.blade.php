@@ -23,18 +23,13 @@
 
                     <td class="text-center">
 
-                        <form method="POST"
-                            action="{{ route('warga.toggle-status', $item->id_warga) }}">
+                        <form method="POST" action="{{ route('warga.toggle-status', $item->id_warga) }}">
                             @csrf
                             @method('PATCH')
 
                             <div class="form-check form-switch d-inline-flex align-items-center gap-2">
-                                <input
-                                    class="form-check-input"
-                                    type="checkbox"
-                                    role="switch"
-                                    id="status-warga-{{ $item->id_warga }}"
-                                    {{ $item->is_active ? 'checked' : '' }}
+                                <input class="form-check-input" type="checkbox" role="switch"
+                                    id="status-warga-{{ $item->id_warga }}" {{ $item->is_active ? 'checked' : '' }}
                                     onchange="
                                         if (!confirm('Yakin ingin {{ $item->is_active ? 'menonaktifkan' : 'mengaktifkan' }} warga {{ addslashes($item->nama_lengkap) }}?')) {
                                             this.checked = !this.checked;
@@ -42,11 +37,9 @@
                                         }
                                         this.form.requestSubmit();
                                     "
-                                    aria-label="Ubah status {{ $item->nama_lengkap }}"
-                                >
+                                    aria-label="Ubah status {{ $item->nama_lengkap }}">
 
-                                <label class="form-check-label"
-                                    for="status-warga-{{ $item->id_warga }}">
+                                <label class="form-check-label" for="status-warga-{{ $item->id_warga }}">
                                     {{ $item->is_active ? 'Aktif' : 'Nonaktif' }}
                                 </label>
                             </div>
@@ -54,20 +47,18 @@
 
                     </td>
 
-                    <td>
-                        <div class="d-flex justify-content-center gap-2">
+                    <td class="text-center">
+                        <div class="app-warga-actions d-inline-flex align-items-center justify-content-center gap-2">
                             <a href="{{ route('warga.show', $item->id_warga) }}"
-                               class="btn app-warga-action app-warga-action--view"
-                               aria-label="Lihat {{ $item->nama_lengkap }}"
-                               title="Detail">
-                                <i class="bi bi-eye-fill"></i>
+                                class="btn btn-sm app-warga-action app-warga-action--view" data-bs-toggle="tooltip"
+                                aria-label="Lihat {{ $item->nama_lengkap }}" title="Detail">
+                                <i class="bi bi-eye-fill" aria-hidden="true"></i>
                             </a>
 
                             <a href="{{ route('warga.edit', $item->id_warga) }}"
-                               class="btn app-warga-action app-warga-action--edit"
-                               aria-label="Ubah {{ $item->nama_lengkap }}"
-                               title="Edit">
-                                <i class="bi bi-pencil-fill"></i>
+                                class="btn btn-sm app-warga-action app-warga-action--edit" data-bs-toggle="tooltip"
+                                aria-label="Ubah {{ $item->nama_lengkap }}" title="Edit">
+                                <i class="bi bi-pencil-fill" aria-hidden="true"></i>
                             </a>
                         </div>
                     </td>

@@ -139,7 +139,7 @@
                             <button class="btn btn-primary w-100 app-rekap-filter" type="submit"><i
                                     class="bi bi-funnel-fill me-1" aria-hidden="true"></i>Filter</button>
                         </form>
-                        <a class="btn btn-success"
+                        <a class="btn btn-success d-flex justify-content-center align-items-center"
                             href="{{ route('rekap.export', request()->only(['tahun', 'kategori', 'periode', 'persentase', 'tanggal_mulai', 'tanggal_selesai'])) }}"><i
                                 class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>Export Excel</a>
                     </div>

@@ -156,13 +156,53 @@ body {
 .app-warga-table { min-width: 760px; color: var(--app-body-color); font-size: 16px; }
 .app-warga-table thead th { padding: 18px 26px; background: var(--app-primary-soft); font-weight: 700; }
 .app-warga-table tbody td { padding: 16px 26px; border-color: var(--app-border); }
-.btn.app-warga-action { width: 48px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 8px; color: white; font-size: 18px; line-height: 1; }
-.btn.app-warga-action--view { border-color: var(--app-primary); background-color: var(--app-primary); }
-.btn.app-warga-action--view:hover { border-color: var(--app-primary-dark); background-color: var(--app-primary-dark); color: white; }
-.btn.app-warga-action--edit { border-color: var(--app-stat-blue); background-color: var(--app-stat-blue); }
-.btn.app-warga-action--edit:hover { border-color: color-mix(in srgb, var(--app-stat-blue) 78%, var(--app-body-color)); background-color: color-mix(in srgb, var(--app-stat-blue) 78%, var(--app-body-color)); color: white; }
-.btn.app-warga-action--delete { border-color: var(--bs-danger); background-color: var(--bs-danger); }
-.btn.app-warga-action--delete:hover { border-color: color-mix(in srgb, var(--bs-danger) 78%, var(--app-body-color)); background-color: color-mix(in srgb, var(--bs-danger) 78%, var(--app-body-color)); color: white; }
+.app-warga-action {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    transition: all 0.2s ease-in-out;
+}
+
+/* Tombol Detail / Lihat (Biru) */
+.app-warga-action--view:not(:disabled):not(.disabled) {
+    color: #0d6efd;
+    background-color: rgba(13, 110, 253, 0.1);
+    border-color: rgba(13, 110, 253, 0.2);
+}
+.app-warga-action--view:not(:disabled):not(.disabled):hover {
+    color: #ffffff;
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    transform: translateY(-1px);
+}
+
+/* Tombol Edit / Ubah (Kuning/Amber) */
+.app-warga-action--edit:not(:disabled):not(.disabled) {
+    color: #d97706;
+    background-color: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.25);
+}
+.app-warga-action--edit:not(:disabled):not(.disabled):hover {
+    color: #ffffff;
+    background-color: #f59e0b;
+    border-color: #f59e0b;
+    transform: translateY(-1px);
+}
+
+/* State Disabled (Jika sewaktu-waktu dipakai) */
+.app-warga-action:disabled,
+.app-warga-action.disabled {
+    color: #adb5bd !important;
+    background-color: #e9ecef !important;
+    border-color: #dee2e6 !important;
+    opacity: 0.75;
+    pointer-events: none;
+}
 .app-warga-footer { padding: 20px 26px; color: var(--app-body-color); font-size: 16px; }
 .app-warga-footer .pagination { display: flex; }
 .app-warga-footer .page-link { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid var(--app-border); border-radius: 8px; color: var(--app-text-muted); background: white; font-size: 18px; }
@@ -199,16 +239,61 @@ body {
 .app-arsip-table { min-width: 860px; }
 .app-arsip-table thead th { padding: 12px 14px; background: var(--app-primary-soft); font-size: .875rem; }
 .app-arsip-table tbody td { padding: 13px 14px; font-size: .875rem; }
-.app-arsip-actions { display: inline-flex; align-items: center; justify-content: center; gap: 4px; vertical-align: middle; }
-.app-arsip-action { width: 48px; height: 42px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--app-text-muted); border-radius: 8px; background-color: white; color: var(--app-text-muted); font-size: 17px; line-height: 1; opacity: 1; }
-.app-arsip-action i { display: block; line-height: 1; }
-.app-arsip-action:disabled,
-.app-arsip-action--view,
-.app-arsip-action--view:disabled,
-.app-arsip-action--download,
-.app-arsip-action--download:disabled,
-.app-arsip-action--print,
-.app-arsip-action--print:disabled { background-color: white; border-color: var(--app-text-muted); color: var(--app-text-muted); opacity: 1; }
+.app-arsip-action {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    transition: all 0.2s ease-in-out;
+}
+
+/* Tombol Lihat (Biru) */
+.app-arsip-action--view:not(:disabled):not(.disabled) {
+    color: #0d6efd;
+    background-color: rgba(13, 110, 253, 0.1);
+    border-color: rgba(13, 110, 253, 0.2);
+}
+.app-arsip-action--view:not(:disabled):not(.disabled):hover {
+    color: #ffffff;
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    transform: translateY(-1px);
+}
+
+/* Tombol Unduh (Hijau) */
+.app-arsip-action--download:not(:disabled):not(.disabled) {
+    color: #198754;
+    background-color: rgba(25, 135, 84, 0.1);
+    border-color: rgba(25, 135, 84, 0.2);
+}
+.app-arsip-action--download:not(:disabled):not(.disabled):hover {
+    color: #ffffff;
+    background-color: #198754;
+    border-color: #198754;
+    transform: translateY(-1px);
+}
+
+/* Tombol Batalkan (Merah) */
+.app-arsip-action--cancel:not(:disabled):not(.disabled) {
+    color: #dc3545;
+    background-color: rgba(220, 53, 69, 0.1);
+    border-color: rgba(220, 53, 69, 0.2);
+}
+.app-arsip-action--cancel:not(:disabled):not(.disabled):hover {
+    color: #ffffff;
+    background-color: #dc3545;
+    border-color: #dc3545;
+    transform: translateY(-1px);
+}
+
+/* State Disabled (Semua Tombol) */
+.app-arsip-action:disabled,.app-arsip-action.disabled {color: #adb5bd !important;background-color: #e9ecef !important;border-color: #dee2e6 !important;opacity: 0.75;pointer-events: none;}
+/* Wrapper agar tooltip & cursor not-allowed tetap aktif saat disabled */
+.app-action-disabled-wrap {display: inline-block;cursor: not-allowed;}
 .app-arsip-footer { padding: 16px; font-size: .875rem; }
 .app-arsip-footer .pagination { margin: 0; gap: 4px; }
 .app-arsip-footer .page-link { min-width: 32px; min-height: 32px; display: grid; place-items: center; border: 1px solid var(--app-border); border-radius: var(--bs-border-radius); color: var(--app-text-muted); background: white; font-size: .875rem; }
