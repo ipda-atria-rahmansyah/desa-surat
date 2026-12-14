@@ -3,23 +3,25 @@
 namespace App\Http\Controllers\Surat;
 
 use App\Http\Controllers\Controller;
-use App\Models\KategoriSurat;
-use App\Models\JenisSurat;
-use App\Models\Pejabat;
-use App\Models\Warga;
-use App\Models\Surat;
+use App\Http\Requests\Surat\BatalkanSuratRequest;
 use App\Models\ActivityLog;
+use App\Models\JenisSurat;
+use App\Models\KategoriSurat;
+use App\Models\Pejabat;
+use App\Models\Surat;
 use App\Models\SuratDetail;
-use App\Services\SuratNumberService;
+use App\Models\Warga;
 use App\Services\SuratDocumentService;
+use App\Services\SuratNumberService;
 use App\Services\SuratPdfService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Cache;
 
 class SuratController extends Controller
 {
@@ -75,7 +77,7 @@ class SuratController extends Controller
             ->where('is_active', true)
             ->first();
 
-        if (!$jenisSurat) {
+        if (! $jenisSurat) {
             return back()->withErrors([
                 'jenis_surat_id' => 'Jenis surat tidak sesuai dengan kategori yang dipilih.',
             ]);
@@ -86,7 +88,7 @@ class SuratController extends Controller
             ->where('is_active', true)
             ->first();
 
-        if (!$warga) {
+        if (! $warga) {
             return back()->withErrors([
                 'warga_id' => 'Data warga tidak aktif atau tidak ditemukan.',
             ]);
@@ -107,7 +109,7 @@ class SuratController extends Controller
     {
         $draft = session('draft_surat.step_four');
 
-        if (!$draft) {
+        if (! $draft) {
             return redirect()
                 ->route('create-letter-step-1-to-3')
                 ->with('error', 'Silakan pilih kategori, jenis surat, dan warga terlebih dahulu.');
@@ -134,7 +136,7 @@ class SuratController extends Controller
     {
         $draft = session('draft_surat.step_four');
 
-        if (!$draft) {
+        if (! $draft) {
             return redirect()
                 ->route('create-letter-step-1-to-3')
                 ->with('error', 'Silakan pilih data surat terlebih dahulu.');
@@ -161,7 +163,7 @@ class SuratController extends Controller
             ->where('id_pejabat', $validated['pejabat_id'])
             ->first();
 
-        if (!$pejabat) {
+        if (! $pejabat) {
             return back()->withErrors([
                 'pejabat_id' => 'Pejabat tidak aktif atau tidak ditemukan.',
             ])->withInput();
@@ -178,13 +180,12 @@ class SuratController extends Controller
         return redirect()->route('create-letter-step-5');
     }
 
-
     public function showStepFive()
     {
         $draft = session('draft_surat.step_four');
         $details = session('draft_surat.step_four_details');
 
-        if (!$draft || !$details) {
+        if (! $draft || ! $details) {
             return redirect()
                 ->route('create-letter-step-4')
                 ->with('error', 'Silakan lengkapi data surat terlebih dahulu.');
@@ -216,18 +217,16 @@ class SuratController extends Controller
         ));
     }
 
-
     public function store(
         Request $request,
         SuratNumberService $numberService,
         SuratDocumentService $documentService,
         SuratPdfService $pdfService
-    )
-    {
+    ) {
         $draft = session('draft_surat.step_four');
         $details = session('draft_surat.step_four_details');
 
-        if (!$draft || !$details) {
+        if (! $draft || ! $details) {
             return redirect()
                 ->route('create-letter-step-1-to-3')
                 ->with('error', 'Silakan lengkapi data surat terlebih dahulu.');
@@ -252,7 +251,7 @@ class SuratController extends Controller
             ->where('id_pejabat', $details['pejabat_id'])
             ->first();
 
-        if (!$kategori || !$jenisSurat || !$warga || !$pejabat) {
+        if (! $kategori || ! $jenisSurat || ! $warga || ! $pejabat) {
             return redirect()
                 ->route('create-letter-step-1-to-3')
                 ->with('error', 'Data kategori, jenis surat, warga, atau pejabat sudah tidak valid.');
@@ -296,7 +295,7 @@ class SuratController extends Controller
                 'user_id' => auth()->id(),
                 'activity' => 'CREATE',
                 'module' => 'surat',
-                'description' => 'Membuat surat: ' . $surat->nomor_surat,
+                'description' => 'Membuat surat: '.$surat->nomor_surat,
                 'record_id' => $surat->id_surat,
                 'old_values' => null,
                 'new_values' => [
@@ -313,7 +312,7 @@ class SuratController extends Controller
         session()->forget('draft_surat.step_four');
         session()->forget('draft_surat.step_four_details');
 
-        $pdfLock = Cache::lock('surat-pdf-' . $surat->id_surat, 43200);
+        $pdfLock = Cache::lock('surat-pdf-'.$surat->id_surat, 43200);
 
         if (! $pdfLock->get()) {
             return redirect()
@@ -331,16 +330,16 @@ class SuratController extends Controller
         try {
             $docxPath = $documentService->generateDocx($surat);
 
-            $relativePath = 'surat/hasil/surat_' . $surat->id_surat . '.pdf';
-            $finalPath = storage_path('app/private/' . $relativePath);
+            $relativePath = 'surat/hasil/surat_'.$surat->id_surat.'.pdf';
+            $finalPath = storage_path('app/private/'.$relativePath);
 
             File::ensureDirectoryExists(dirname($finalPath));
 
             // Amankan PDF lama jika tersedia.
             if (File::exists($finalPath)) {
-                $backupPath = $finalPath . '.backup-' . bin2hex(random_bytes(8));
+                $backupPath = $finalPath.'.backup-'.bin2hex(random_bytes(8));
 
-                if (!File::move($finalPath, $backupPath)) {
+                if (! File::move($finalPath, $backupPath)) {
                     throw new \RuntimeException('PDF lama gagal diamankan.');
                 }
 
@@ -376,14 +375,14 @@ class SuratController extends Controller
             // Transaksi berhasil, bersihkan backup tanpa menggagalkan PDF baru.
             if ($backupPath && File::exists($backupPath)) {
                 try {
-                    if (!File::delete($backupPath)) {
+                    if (! File::delete($backupPath)) {
                         report(new \RuntimeException(
-                            'PDF backup gagal dihapus: ' . $backupPath
+                            'PDF backup gagal dihapus: '.$backupPath
                         ));
                     }
                 } catch (\Throwable $cleanupException) {
                     report(new \RuntimeException(
-                        'Terjadi exception saat menghapus PDF backup: ' . $backupPath,
+                        'Terjadi exception saat menghapus PDF backup: '.$backupPath,
                         0,
                         $cleanupException
                     ));
@@ -398,17 +397,17 @@ class SuratController extends Controller
             report($exception);
 
             // Buang PDF baru jika sudah terpasang.
-            if (!$databaseUpdated) {
+            if (! $databaseUpdated) {
                 if ($newPdfInstalled && File::exists($finalPath)) {
                     try {
-                        if (!File::delete($finalPath)) {
+                        if (! File::delete($finalPath)) {
                             report(new \RuntimeException(
-                                'PDF baru gagal dihapus saat proses rollback: ' . $finalPath
+                                'PDF baru gagal dihapus saat proses rollback: '.$finalPath
                             ));
                         }
                     } catch (\Throwable $deleteException) {
                         report(new \RuntimeException(
-                            'Terjadi exception saat menghapus PDF baru: ' . $finalPath,
+                            'Terjadi exception saat menghapus PDF baru: '.$finalPath,
                             0,
                             $deleteException
                         ));
@@ -417,14 +416,14 @@ class SuratController extends Controller
 
                 if ($previousPdfMoved && $backupPath && File::exists($backupPath)) {
                     try {
-                        if (!File::move($backupPath, $finalPath)) {
+                        if (! File::move($backupPath, $finalPath)) {
                             report(new \RuntimeException(
-                                'PDF lama gagal dipulihkan dari backup: ' . $backupPath
+                                'PDF lama gagal dipulihkan dari backup: '.$backupPath
                             ));
                         }
                     } catch (\Throwable $restoreException) {
                         report(new \RuntimeException(
-                            'Terjadi exception saat memulihkan PDF lama dari backup: ' . $backupPath,
+                            'Terjadi exception saat memulihkan PDF lama dari backup: '.$backupPath,
                             0,
                             $restoreException
                         ));
@@ -446,7 +445,6 @@ class SuratController extends Controller
             }
         }
     }
-
 
     public function showResult($id)
     {
@@ -491,21 +489,20 @@ class SuratController extends Controller
         ) {
             abort(403, 'Anda tidak memiliki akses ke surat ini.');
         }
-        
+
         if ($surat->status === 'dibatalkan') {
             return redirect()
                 ->route('surat.result', $surat->id_surat)
                 ->with('error', 'Surat yang sudah dibatalkan tidak dapat dibuatkan PDF ulang.');
         }
 
-        $pdfLock = Cache::lock('surat-pdf-' . $surat->id_surat, 43200);
+        $pdfLock = Cache::lock('surat-pdf-'.$surat->id_surat, 43200);
 
         if (! $pdfLock->get()) {
             return redirect()
                 ->route('surat.result', $surat->id_surat)
                 ->with('warning', 'PDF surat ini sedang diproses. Silakan coba beberapa saat lagi.');
         }
-
 
         $docxPath = null;
         $backupPath = null;
@@ -516,16 +513,16 @@ class SuratController extends Controller
         try {
             $docxPath = $documentService->generateDocx($surat);
 
-            $relativePath = 'surat/hasil/surat_' . $surat->id_surat . '.pdf';
-            $finalPath = storage_path('app/private/' . $relativePath);
+            $relativePath = 'surat/hasil/surat_'.$surat->id_surat.'.pdf';
+            $finalPath = storage_path('app/private/'.$relativePath);
 
             File::ensureDirectoryExists(dirname($finalPath));
 
             // Amankan PDF lama jika tersedia.
             if (File::exists($finalPath)) {
-                $backupPath = $finalPath . '.backup-' . bin2hex(random_bytes(8));
+                $backupPath = $finalPath.'.backup-'.bin2hex(random_bytes(8));
 
-                if (!File::move($finalPath, $backupPath)) {
+                if (! File::move($finalPath, $backupPath)) {
                     throw new \RuntimeException('PDF lama gagal diamankan.');
                 }
 
@@ -561,14 +558,14 @@ class SuratController extends Controller
             // Transaksi berhasil, bersihkan backup tanpa menggagalkan PDF baru.
             if ($backupPath && File::exists($backupPath)) {
                 try {
-                    if (!File::delete($backupPath)) {
+                    if (! File::delete($backupPath)) {
                         report(new \RuntimeException(
-                            'PDF backup gagal dihapus: ' . $backupPath
+                            'PDF backup gagal dihapus: '.$backupPath
                         ));
                     }
                 } catch (\Throwable $cleanupException) {
                     report(new \RuntimeException(
-                        'Terjadi exception saat menghapus PDF backup: ' . $backupPath,
+                        'Terjadi exception saat menghapus PDF backup: '.$backupPath,
                         0,
                         $cleanupException
                     ));
@@ -582,17 +579,17 @@ class SuratController extends Controller
         } catch (\Throwable $exception) {
             report($exception);
 
-            if (!$databaseUpdated) {
+            if (! $databaseUpdated) {
                 if ($newPdfInstalled && File::exists($finalPath)) {
                     try {
-                        if (!File::delete($finalPath)) {
+                        if (! File::delete($finalPath)) {
                             report(new \RuntimeException(
-                                'PDF baru gagal dihapus saat proses rollback: ' . $finalPath
+                                'PDF baru gagal dihapus saat proses rollback: '.$finalPath
                             ));
                         }
                     } catch (\Throwable $deleteException) {
                         report(new \RuntimeException(
-                            'Terjadi exception saat menghapus PDF baru: ' . $finalPath,
+                            'Terjadi exception saat menghapus PDF baru: '.$finalPath,
                             0,
                             $deleteException
                         ));
@@ -601,14 +598,14 @@ class SuratController extends Controller
 
                 if ($previousPdfMoved && $backupPath && File::exists($backupPath)) {
                     try {
-                        if (!File::move($backupPath, $finalPath)) {
+                        if (! File::move($backupPath, $finalPath)) {
                             report(new \RuntimeException(
-                                'PDF lama gagal dipulihkan dari backup: ' . $backupPath
+                                'PDF lama gagal dipulihkan dari backup: '.$backupPath
                             ));
                         }
                     } catch (\Throwable $restoreException) {
                         report(new \RuntimeException(
-                            'Terjadi exception saat memulihkan PDF lama dari backup: ' . $backupPath,
+                            'Terjadi exception saat memulihkan PDF lama dari backup: '.$backupPath,
                             0,
                             $restoreException
                         ));
@@ -660,7 +657,7 @@ class SuratController extends Controller
 
         return response()->file($filePath, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="surat_' . $surat->id_surat . '.pdf"',
+            'Content-Disposition' => 'inline; filename="surat_'.$surat->id_surat.'.pdf"',
         ]);
     }
 
@@ -693,17 +690,25 @@ class SuratController extends Controller
 
         return response()->download(
             $filePath,
-            'surat_' . $surat->id_surat . '.pdf',
+            'surat_'.$surat->id_surat.'.pdf',
             ['Content-Type' => 'application/pdf']
         );
     }
 
-
-    public function cancel(Request $request, $id)
+    /**
+     * Membatalkan surat dan menyimpan alasan sebagai audit append-only.
+     *
+     * Status dikunci di dalam transaksi agar dua request bersamaan tidak dapat
+     * membatalkan surat atau membuat catatan pembatalan ganda. Hak akses tetap
+     * ditentukan server-side: Admin atau pembuat surat yang dapat melanjutkan.
+     *
+     * @param  BatalkanSuratRequest  $request  Alasan yang sudah tervalidasi.
+     * @param  int|string  $id  ID surat yang akan dibatalkan.
+     * @return RedirectResponse Redirect ke halaman asal aksi.
+     */
+    public function cancel(BatalkanSuratRequest $request, $id)
     {
-        $validated = $request->validate([
-            'alasan' => ['required', 'string', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
         $berhasil = DB::transaction(function () use ($id, $validated) {
             $surat = Surat::query()
@@ -734,8 +739,8 @@ class SuratController extends Controller
                 'user_id' => auth()->id(),
                 'activity' => 'CANCEL',
                 'module' => 'surat',
-                'description' => 'Surat nomor ' . $surat->nomor_surat
-                    . ' dibatalkan. Alasan: ' . $validated['alasan'],
+                'description' => 'Surat nomor '.$surat->nomor_surat
+                    .' dibatalkan. Alasan: '.$validated['alasan'],
                 'record_id' => $surat->id_surat,
                 'old_values' => [
                     'status' => $statusSebelum,
@@ -750,16 +755,36 @@ class SuratController extends Controller
         });
 
         if (! $berhasil) {
-            return redirect()
-                ->route('surat.result', $id)
+            return $this->redirectAfterCancel($request, $id)
                 ->with('error', 'Surat sudah berstatus dibatalkan.');
         }
 
-        return redirect()
-            ->route('surat.result', $id)
+        return $this->redirectAfterCancel($request, $id)
             ->with('success', 'Surat berhasil dibatalkan.');
     }
 
+    /**
+     * Menentukan halaman kembali setelah pembatalan tanpa mempercayai URL
+     * redirect dari klien; parameter filter hanya diteruskan dari query Arsip.
+     *
+     * @param  BatalkanSuratRequest  $request  Request pembatalan.
+     * @param  int|string  $id  ID surat yang diproses.
+     * @return RedirectResponse Redirect terkontrol.
+     */
+    private function redirectAfterCancel(BatalkanSuratRequest $request, int|string $id)
+    {
+        if ($request->input('source') !== 'arsip') {
+            return redirect()->route('surat.result', $id);
+        }
 
+        $allowedFilters = $request->only([
+            'q',
+            'tanggal_mulai',
+            'tanggal_selesai',
+            'status',
+            'page',
+        ]);
+
+        return redirect()->route('arsip.index', array_filter($allowedFilters, static fn ($value) => $value !== null && $value !== ''));
+    }
 }
-

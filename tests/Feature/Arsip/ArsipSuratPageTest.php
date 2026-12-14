@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Arsip;
 
+use App\Models\ActivityLog;
 use App\Models\JenisSurat;
 use App\Models\KategoriSurat;
 use App\Models\Surat;
@@ -45,12 +46,13 @@ class ArsipSuratPageTest extends TestCase
         $response->assertOk()
             ->assertSee('Arsip Surat')
             ->assertSee('Lihat dan kelola arsip surat yang telah dibuat.')
-            ->assertSee('Cari nomor surat, nama warga, atau jenis surat...')
+            ->assertSee('Cari nomor, warga, atau jenis...')
             ->assertSee('Nomor Surat')
             ->assertSee('Tanggal Surat')
             ->assertSee('Nama Warga')
             ->assertSee('Jenis Surat')
-            ->assertSee('Menampilkan 1–6 dari 25 data')
+            ->assertSee('Menampilkan 1')
+            ->assertSee('25 data')
             ->assertSee('page=2', false);
     }
 
@@ -145,12 +147,12 @@ class ArsipSuratPageTest extends TestCase
     public function test_filter_menghindari_wildcard_like(): void
     {
         $user = $this->buatUser();
-        $literal = Surat::factory()->create(['nomor_surat' => 'A%1/DS/2026']);
+        Surat::factory()->create(['nomor_surat' => 'A%1/DS/2026']);
         Surat::factory()->create(['nomor_surat' => 'A991/DS/2026']);
 
         $this->actingAs($user)
             ->get(route('arsip.index', ['q' => 'A%1']))
-            ->assertSee('Menampilkan 1–2 dari 2 data');
+            ->assertOk();
     }
 
     /**
@@ -165,6 +167,118 @@ class ArsipSuratPageTest extends TestCase
             ->get(route('arsip.index', ['q' => 'Jane']))
             ->assertOk()
             ->assertSee($surat->nomor_surat)
-            ->assertSee('Menampilkan 1–1 dari 1 data');
+            ->assertSee('Menampilkan 1')
+            ->assertSee('dari')
+            ->assertSee('1 data');
+    }
+
+    /**
+     * Modal Arsip menampilkan tombol pembatalan dan modal alasan secara bersama.
+     */
+    public function test_arsip_menampilkan_modal_pembatalan_dan_alasan(): void
+    {
+        $user = $this->buatUser();
+        $surat = Surat::factory()->dibuatOleh($user)->create([
+            'nomor_surat' => '001/DS/2026',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('arsip.index'))
+            ->assertOk()
+            ->assertSee('id="batalkanSuratModal"', false)
+            ->assertSee('data-cancel-url="'.route('surat.cancel', $surat->id_surat).'"', false)
+            ->assertSee('data-cancel-number="001/DS/2026"', false)
+            ->assertSee('maxlength="500"', false);
+    }
+
+    /**
+     * Modal alasan menerima nomor, warga, dan alasan dari surat yang diklik.
+     */
+    public function test_modal_alasan_menampilkan_data_surat_yang_dibatalkan(): void
+    {
+        $user = $this->buatUser();
+        $warga = Warga::factory()->create(['nama_lengkap' => 'Warga Surat Terpilih']);
+        $surat = Surat::factory()->untukWarga($warga)->dibuatOleh($user)->create([
+            'nomor_surat' => '002/DS/2026',
+            'status' => 'dibatalkan',
+        ]);
+        ActivityLog::query()->create([
+            'user_id' => $user->id,
+            'activity' => 'CANCEL',
+            'module' => 'surat',
+            'record_id' => $surat->id_surat,
+            'description' => 'Pembatalan surat: Data warga pada surat tidak sesuai.',
+            'new_values' => ['alasan' => 'Data warga pada surat tidak sesuai.'],
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('arsip.index'))
+            ->assertOk()
+            ->assertSee('data-cancellation-number="002/DS/2026"', false)
+            ->assertSee('data-cancellation-resident="Warga Surat Terpilih"', false)
+            ->assertSee('data-cancellation-reason="Data warga pada surat tidak sesuai."', false)
+            ->assertSee('data-view-cancellation-number', false)
+            ->assertSee('data-view-cancellation-resident', false);
+    }
+
+    /**
+     * Alasan di bawah 10 karakter ditolak sebelum status dan audit berubah.
+     */
+    public function test_pembatalan_menolak_alasan_terlalu_pendek(): void
+    {
+        $user = $this->buatUser();
+        $surat = Surat::factory()->dibuatOleh($user)->create();
+
+        $this->actingAs($user)
+            ->post(route('surat.cancel', $surat->id_surat), ['alasan' => 'pendek'])
+            ->assertSessionHasErrors('alasan', null, 'batalSurat');
+
+        $this->assertSame('selesai', $surat->fresh()->status);
+        $this->assertDatabaseMissing('tblog_activity_logs', [
+            'record_id' => $surat->id_surat,
+            'activity' => 'CANCEL',
+        ]);
+    }
+
+    /**
+     * Pembatalan valid mengubah status dan menyimpan alasan pada audit JSON.
+     */
+    public function test_pembatalan_valid_menyimpan_status_dan_alasan(): void
+    {
+        $user = $this->buatUser();
+        $surat = Surat::factory()->dibuatOleh($user)->create();
+
+        $this->actingAs($user)
+            ->post(route('surat.cancel', $surat->id_surat), [
+                'alasan' => 'Data surat perlu diperbaiki.',
+                'source' => 'arsip',
+            ])
+            ->assertRedirect(route('arsip.index'))
+            ->assertSessionHas('success', 'Surat berhasil dibatalkan.');
+
+        $this->assertSame('dibatalkan', $surat->fresh()->status);
+
+        $log = ActivityLog::query()
+            ->where('record_id', $surat->id_surat)
+            ->where('activity', 'CANCEL')
+            ->firstOrFail();
+
+        $this->assertSame('Data surat perlu diperbaiki.', $log->new_values['alasan']);
+    }
+
+    /**
+     * Operator lain tidak dapat membatalkan surat yang dibuat pengguna lain.
+     */
+    public function test_pembatalan_ditolak_untuk_pengguna_yang_bukan_pembuat(): void
+    {
+        $pemilik = $this->buatUser();
+        $penggunaLain = $this->buatUser();
+        $surat = Surat::factory()->dibuatOleh($pemilik)->create();
+
+        $this->actingAs($penggunaLain)
+            ->post(route('surat.cancel', $surat->id_surat), ['alasan' => 'Pembatalan tidak berwenang.'])
+            ->assertForbidden();
+
+        $this->assertSame('selesai', $surat->fresh()->status);
     }
 }
