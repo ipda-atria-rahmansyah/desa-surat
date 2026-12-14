@@ -41,13 +41,14 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Dashboard')
             ->assertSee('Grafik Surat per Kategori')
-            ->assertSee('Operator Utama')
+            ->assertSee('Operator!')
             ->assertSee('Total Warga Aktif')
             ->assertSee('Surat Saya')
             ->assertSee('Kematian')
             ->assertSee('Kelahiran')
             ->assertSee('Keterangan Umum')
             ->assertSee('Pindah')
+            ->assertSee('Total Surat')
             ->assertDontSee('Kependudukan')
             ->assertDontSee('140/DS/2025');
     }

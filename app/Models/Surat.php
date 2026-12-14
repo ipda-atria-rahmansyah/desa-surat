@@ -28,6 +28,9 @@ class Surat extends Model
         'tanggal_surat',
         'keperluan',
         'status',
+        'file_hasil',
+        'file_hash',
+        'generated_at',
     ];
 
     protected function casts(): array
@@ -36,6 +39,7 @@ class Surat extends Model
             'tanggal_surat' => 'date',
             'nomor_urut' => 'integer',
             'tahun_nomor' => 'integer',
+            'generated_at' => 'datetime',
         ];
     }
 
@@ -97,5 +101,20 @@ class Surat extends Model
             'surat_id',
             'id_surat'
         );
+    }
+
+    /**
+     * Mengambil catatan pembatalan surat.
+     */
+    public function pembatalan(): HasOne
+    {
+        return $this->hasOne(
+            ActivityLog::class,
+            'record_id',
+            'id_surat'
+        )
+            ->where('module', 'surat')
+            ->where('activity', 'CANCEL')
+            ->latestOfMany('created_at');
     }
 }

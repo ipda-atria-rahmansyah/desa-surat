@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pengaturan;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pengaturan\UpdateDesaRequest;
+use App\Models\ActivityLog;
 use App\Models\Desa;
 use App\Support\Activity\ActivityRecorder;
 use Illuminate\Http\RedirectResponse;
@@ -60,18 +61,12 @@ class DesaController extends Controller
      * @param  UpdateDesaRequest  $request  Data desa yang sudah tervalidasi.
      * @return RedirectResponse Kembali ke halaman Data Desa dengan status operasi.
      */
-    public function update(UpdateDesaRequest $request, ActivityRecorder $activityRecorder): RedirectResponse
+
+    public function update(UpdateDesaRequest $request): RedirectResponse
     {
-        $desa = Desa::query()->orderBy('id_desa')->first();
-
-        if (! $desa) {
-            return to_route('settings.data-desa')
-                ->with('error', 'Data desa belum tersedia sehingga tidak dapat diperbarui.');
-        }
-
         $validated = $request->validated();
         $newLogoPath = null;
-        $oldLogoPath = $desa->logo;
+        $oldLogoPath = null;
 
         try {
             if ($request->hasFile('logo')) {
@@ -79,12 +74,84 @@ class DesaController extends Controller
                 $validated['logo'] = $newLogoPath;
             }
 
-            DB::transaction(function () use ($desa, $validated): void {
-                $desa->update($validated);
+            $result = DB::transaction(function () use (
+                $validated,
+                &$oldLogoPath
+            ): array {
+                $desa = Desa::query()
+                    ->orderBy('id_desa')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $desa) {
+                    throw new \RuntimeException(
+                        'Data desa belum tersedia sehingga tidak dapat diperbarui.'
+                    );
+                }
+
+                $fields = [
+                    'nama_desa',
+                    'kecamatan',
+                    'kabupaten',
+                    'provinsi',
+                    'alamat_kantor',
+                    'kode_pos',
+                    'logo',
+                ];
+
+                $oldValues = $desa->only($fields);
+                $oldLogoPath = $desa->logo;
+
+                $desa->fill($validated);
+
+                $changedFields = array_keys($desa->getDirty());
+                $changedFields = array_values(array_intersect(
+                    $changedFields,
+                    $fields
+                ));
+
+                if (empty($changedFields)) {
+                    return [
+                        'updated' => false,
+                        'id' => $desa->getKey(),
+                    ];
+                }
+
+                $newValues = [];
+
+                foreach ($changedFields as $field) {
+                    $newValues[$field] = $desa->getAttribute($field);
+                }
+
+                $desa->save();
+
+                $oldChangedValues = array_intersect_key(
+                    $oldValues,
+                    array_flip($changedFields)
+                );
+
+                ActivityLog::create([
+                    'user_id' => auth()->id(),
+                    'activity' => 'UPDATE',
+                    'module' => 'desa',
+                    'description' => 'Memperbarui data desa: ' . $desa->nama_desa,
+                    'record_id' => $desa->getKey(),
+                    'old_values' => $oldChangedValues,
+                    'new_values' => $newValues,
+                ]);
+
+                return [
+                    'updated' => true,
+                    'id' => $desa->getKey(),
+                ];
             });
             $activityRecorder->record('UPDATE', 'Pengaturan Desa', 'Data desa berhasil diperbarui.', $desa);
 
-            if ($newLogoPath !== null && $this->isManagedLogoPath($oldLogoPath)) {
+            if (
+                $newLogoPath !== null
+                && $oldLogoPath !== null
+                && $this->isManagedLogoPath($oldLogoPath)
+            ) {
                 Storage::disk('public')->delete($oldLogoPath);
             }
         } catch (Throwable $exception) {
@@ -99,7 +166,12 @@ class DesaController extends Controller
         }
 
         return to_route('settings.data-desa')
-            ->with('success', 'Data desa berhasil diperbarui.');
+            ->with(
+                'success',
+                $result['updated']
+                    ? 'Data desa berhasil diperbarui.'
+                    : 'Tidak ada perubahan data desa.'
+            );
     }
 
     /**

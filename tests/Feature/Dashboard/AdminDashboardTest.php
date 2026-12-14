@@ -56,7 +56,7 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Total Kategori Surat')
             ->assertSee('Total Jenis Surat')
             ->assertSee('Total Pengguna Aktif')
-            ->assertSee('Aktivitas Pengguna Terbaru')
+            ->assertSee('Log Aktivitas')
             ->assertSee('Kematian')
             ->assertSee('Kelahiran')
             ->assertSee('Keterangan Umum')
@@ -74,7 +74,38 @@ class AdminDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('app-donut--empty', false)
             ->assertSee('Belum ada surat terbaru.')
-            ->assertSee('Belum ada aktivitas pengguna.');
+            ->assertSee('Belum ada log aktivitas.');
+    }
+
+    /**
+     * Layout menyediakan toggle desktop, label aksesibel, dan menu admin.
+     */
+    public function test_layout_menyediakan_kontrol_sidebar_dan_menu_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('data-app-sidebar-toggle', false)
+            ->assertSee('aria-controls="appSidebar"', false)
+            ->assertSee('aria-label="Dashboard"', false)
+            ->assertSee('aria-label="Data Warga"', false)
+            ->assertSee('aria-label="Pengaturan"', false);
+    }
+
+    /**
+     * Operator tidak menerima menu Pengaturan di sidebar.
+     */
+    public function test_layout_operator_tidak_menampilkan_menu_pengaturan(): void
+    {
+        $operator = User::factory()->operator()->create();
+
+        $this->actingAs($operator)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('aria-label="Pengaturan"', false)
+            ->assertDontSee('settingsSubmenu', false);
     }
 
     /**

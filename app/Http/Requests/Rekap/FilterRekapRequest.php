@@ -5,7 +5,7 @@ namespace App\Http\Requests\Rekap;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Memvalidasi filter kategori dan periode pada halaman Rekapitulasi Surat.
+ * Memvalidasi filter lama dan filter baru pada halaman Rekapitulasi Surat.
  *
  * Request ini membatasi kategori pada empat kategori resmi sistem dan
  * memastikan rentang tanggal dapat diproses aman oleh controller.
@@ -29,6 +29,9 @@ class FilterRekapRequest extends FormRequest
             'kategori' => is_string($this->kategori) ? trim($this->kategori) : $this->kategori,
             'tanggal_mulai' => is_string($this->tanggal_mulai) ? trim($this->tanggal_mulai) : $this->tanggal_mulai,
             'tanggal_selesai' => is_string($this->tanggal_selesai) ? trim($this->tanggal_selesai) : $this->tanggal_selesai,
+            'tahun' => is_string($this->tahun) ? trim($this->tahun) : $this->tahun,
+            'periode' => is_string($this->periode) ? trim($this->periode) : $this->periode,
+            'persentase' => is_string($this->persentase) ? trim($this->persentase) : $this->persentase,
         ]);
     }
 
@@ -43,6 +46,9 @@ class FilterRekapRequest extends FormRequest
             'kategori' => ['nullable', 'in:kematian,kelahiran,keterangan_umum,pindah'],
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'tahun' => ['nullable', 'integer', 'digits:4'],
+            'periode' => ['nullable', 'in:semua,bulan_ini,tiga_bulan,tahun_ini'],
+            'persentase' => ['nullable', 'in:semua,tinggi,sedang,rendah'],
         ];
     }
 
@@ -58,6 +64,10 @@ class FilterRekapRequest extends FormRequest
             'tanggal_mulai.date' => 'Tanggal mulai tidak valid.',
             'tanggal_selesai.date' => 'Tanggal selesai tidak valid.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
+            'tahun.integer' => 'Tahun tidak valid.',
+            'tahun.digits' => 'Tahun harus terdiri dari 4 angka.',
+            'periode.in' => 'Periode tidak valid.',
+            'persentase.in' => 'Filter persentase tidak valid.',
         ];
     }
 
@@ -72,6 +82,9 @@ class FilterRekapRequest extends FormRequest
             'kategori' => 'Kategori',
             'tanggal_mulai' => 'Tanggal mulai',
             'tanggal_selesai' => 'Tanggal selesai',
+            'tahun' => 'Tahun',
+            'periode' => 'Periode',
+            'persentase' => 'Persentase',
         ];
     }
 }

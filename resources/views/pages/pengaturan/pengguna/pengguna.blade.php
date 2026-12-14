@@ -97,8 +97,27 @@
                                 </td>
                                 <td class="text-center">
                                     <div class="d-inline-flex gap-1">
-                                        <button class="btn btn-sm btn-outline-primary" type="button" disabled aria-label="Ubah pengguna"><i class="bi bi-pencil-fill"></i></button>
-                                        <button class="btn btn-sm btn-outline-danger" type="button" disabled aria-label="Hapus pengguna"><i class="bi bi-trash-fill"></i></button>
+                                        <a href="{{ route('settings.pengguna.edit', $user) }}"
+                                        class="btn btn-sm btn-outline-primary"
+                                        aria-label="Edit pengguna {{ $user->name }}"
+                                        title="Edit Pengguna">
+                                            <i class="bi bi-pencil-fill"></i>
+                                        </a>
+
+                                        <form action="{{ route('settings.pengguna.destroy', $user) }}"
+                                            method="POST"
+                                            class="d-inline"
+                                            onsubmit="return confirm('Yakin ingin menghapus akun {{ $user->username }}? Penghapusan tidak dapat dibatalkan.');">
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button class="btn btn-sm btn-outline-danger"
+                                                    type="submit"
+                                                    aria-label="Hapus pengguna {{ $user->name }}"
+                                                    title="Hapus Pengguna">
+                                                <i class="bi bi-trash-fill"></i>
+                                            </button>
+                                        </form>
                                     </div>
                                 </td>
                             </tr>

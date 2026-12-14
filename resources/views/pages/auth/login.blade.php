@@ -3,62 +3,67 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Login - Sistem Surat Menyurat Desa Sukamaju</title>
+    <title>Login - Sistem Surat Menyurat {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="app-login-page">
-    <main class="app-login-shell">
-        <section class="app-login-intro">
-            <div class="app-login-brand d-flex align-items-center gap-3">
-                <span class="app-login-emblem d-flex align-items-center justify-content-center" aria-hidden="true"><i class="bi bi-buildings-fill"></i></span>
-                <div>
-                    <h1 class="app-login-brand-title mb-1">Desa Sukamaju</h1>
-                    <p class="app-login-brand-subtitle mb-0">Sistem Surat Menyurat</p>
-                </div>
-            </div>
-            <div class="app-login-welcome">
-                <h2 class="mb-3">Selamat Datang!</h2>
-                <p class="mb-0">Masuk ke akun Anda untuk<br>mengakses sistem surat menyurat desa.</p>
-            </div>
-            <div class="app-login-landscape" aria-hidden="true">
-                <i class="bi bi-flag-fill app-login-flag"></i>
-                <i class="bi bi-building-fill app-login-building"></i>
-                <i class="bi bi-tree-fill app-login-tree app-login-tree--one"></i>
-                <i class="bi bi-tree-fill app-login-tree app-login-tree--two"></i>
-            </div>
-        </section>
+    <main class="app-login-card">
 
-        <section class="app-login-form-panel">
-            <div class="app-login-form-wrap">
-                <div class="app-login-lock d-flex align-items-center justify-content-center mx-auto mb-3"><i class="bi bi-shield-lock"></i></div>
-                <h2 class="app-login-title text-center mb-2">Login</h2>
-                <p class="app-login-subtitle text-center mb-5">Silakan masuk dengan akun Anda</p>
-
+        <div class="card border-1 shadow-sm rounded-3 px-5">
+            <div class="card-body p-4">
+                <header class="text-center mb-4">
+                    <div class="app-login-emblem mx-auto mb-3" aria-hidden="true">
+                        <i class="bi bi-buildings-fill"></i>
+                    </div>
+                    <h1 class="app-login-title mb-1">{{ config('app.name') }}</h1>
+                    <p class="app-login-subtitle mb-0">Sistem Surat Menyurat</p>
+                </header>
                 <form action="{{ route('login.store') }}" method="post" class="d-flex flex-column gap-3" novalidate>
                     @csrf
-                    @if ($errors->any())
-                        <div class="alert alert-danger mb-0" role="alert">Nama pengguna atau kata sandi salah.</div>
-                    @endif
-                    <div class="app-login-input input-group">
-                        <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
-                        <input type="text" name="username" value="{{ old('username') }}" class="form-control @error('username') is-invalid @enderror" placeholder="Username" aria-label="Username" autocomplete="username" required>
-                    </div>
-                    <div class="app-login-input input-group">
-                        <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
-                        <input type="password" name="password" class="form-control @error('password') is-invalid @enderror" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
-                        <button class="btn app-login-toggle" type="button" aria-label="Tampilkan password" aria-pressed="false"><i class="bi bi-eye-slash-fill"></i></button>
-                    </div>
-                    <div class="d-flex align-items-center justify-content-between app-login-options">
-                        <label class="d-flex align-items-center gap-2 mb-0"><input class="form-check-input m-0" name="remember" type="checkbox" value="1"> <span>Ingat saya</span></label>
-                        <a href="#" class="app-login-link">Lupa password?</a>
-                    </div>
-                    <button type="submit" class="btn app-login-submit text-white"><i class="bi bi-box-arrow-in-right me-2"></i>Masuk</button>
-                </form>
 
-                <div class="app-login-divider d-flex align-items-center gap-3 my-4"><span></span><b>atau</b><span></span></div>
-                <div class="app-login-help d-flex align-items-start gap-3"><i class="bi bi-info-circle"></i><span>Untuk akses sistem, hubungi operator desa<br>jika mengalami kendala.</span></div>
+                    @if ($errors->any())
+                        <div class="alert alert-danger py-2 px-3 small mb-0" role="alert">
+                            Nama pengguna atau kata sandi salah.
+                        </div>
+                    @endif
+
+                    <div>
+                        <label for="username" class="form-label small fw-semibold mb-1">Username</label>
+                        <div class="app-login-input input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input id="username" type="text" name="username" value="{{ old('username') }}" class="form-control @error('username') is-invalid @enderror" placeholder="Masukkan username" autocomplete="username" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="password" class="form-label small fw-semibold mb-0">Password</label>
+                            <a href="#" class="app-login-link small">Lupa password?</a>
+                        </div>
+                        <div class="app-login-input input-group">
+                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                            <input id="password" type="password" name="password" class="form-control @error('password') is-invalid @enderror" placeholder="Masukkan password" autocomplete="current-password" required>
+                            <button class="btn app-login-toggle" type="button" aria-label="Tampilkan password" aria-pressed="false">
+                                <i class="bi bi-eye-slash"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-check mt-1">
+                        <input class="form-check-input" id="remember" name="remember" type="checkbox" value="1">
+                        <label class="form-check-label small text-muted" for="remember">Ingat saya</label>
+                    </div>
+
+                    <button type="submit" class="btn app-login-submit w-100 mt-1 text-white">
+                        Masuk
+                    </button>
+                </form>
+                <footer class="app-login-help text-center mt-4 pt-3 border-top">
+                    Kendala akses? Hubungi <strong>admin desa</strong>.
+                </footer>
             </div>
-        </section>
+        </div>
+
     </main>
 </body>
 </html>

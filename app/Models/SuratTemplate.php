@@ -16,7 +16,16 @@ class SuratTemplate extends Model
         'nama_template',
         'file_template',
         'format',
+        'tipe_penandatangan',
+        'field_schema',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'field_schema' => 'array',
+        ];
+    }
 
     // Template dimiliki oleh satu jenis surat
     public function jenisSurat(): BelongsTo
