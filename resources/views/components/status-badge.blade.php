@@ -6,11 +6,16 @@
 @props(['status'])
 
 @php
-    $label = match ($status) {
-        'selesai' => 'Selesai',
-        'dibatalkan' => 'Dibatalkan',
-        default => 'Diproses',
+    /**
+     * Memusatkan label dan warna status surat agar seluruh tabel memakai
+     * konvensi Bootstrap yang sama tanpa mengubah nilai status di database.
+     */
+    $statusMeta = match ($status) {
+        'selesai' => ['label' => 'Selesai', 'class' => 'bg-success-subtle text-success-emphasis'],
+        'dibatalkan' => ['label' => 'Dibatalkan', 'class' => 'bg-danger-subtle text-danger-emphasis'],
+        'draft' => ['label' => 'Diproses', 'class' => 'bg-warning-subtle text-warning-emphasis'],
+        default => ['label' => ucfirst((string) $status), 'class' => 'bg-secondary-subtle text-secondary-emphasis'],
     };
 @endphp
 
-<span @class(['badge app-status', 'app-status--done' => $status === 'selesai', 'app-status--wait' => $status === 'draft', 'bg-danger-subtle text-danger-emphasis' => $status === 'dibatalkan'])>{{ $label }}</span>
+<span class="badge rounded-pill {{ $statusMeta['class'] }}">{{ $statusMeta['label'] }}</span>

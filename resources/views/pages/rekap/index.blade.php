@@ -38,13 +38,13 @@
         @if ($errors->any())
             <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
         @endif
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 mb-3">
             <div class="col"><x-stat-card label="Total Surat" :value="$total" note="Dalam periode"
                     icon="bi-file-earmark-text-fill" tone="green" /></div>
             <div class="col"><x-stat-card label="Surat untuk Warga" :value="$suratUntukWarga" note="Memiliki data warga"
                     icon="bi-people-fill" tone="blue" /></div>
-            <div class="col"><x-stat-card label="Surat Lainnya" :value="$suratLainnya" note="Tanpa data warga"
-                    icon="bi-folder-fill" tone="green" /></div>
+            {{-- <div class="col"><x-stat-card label="Surat Lainnya" :value="$suratLainnya" note="Tanpa data warga"
+                    icon="bi-folder-fill" tone="green" /></div> --}}
             <div class="col"><x-stat-card label="Perubahan" value="{{ $change >= 0 ? '+' : '' }}{{ $change }}%"
                     note="Dari periode sebelumnya" icon="bi-bar-chart-fill" tone="orange" /></div>
         </div>

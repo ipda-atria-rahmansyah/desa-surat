@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
 <div class="app-warga-page">
-    <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-3 mb-4">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
         <div>
             <h1 class="app-page-title fw-bold mb-2">Data Warga</h1>
             <p class="app-warga-description mb-0">Kelola data warga untuk kebutuhan administrasi surat-menyurat.</p>
@@ -9,19 +9,19 @@
 
         <div class="d-flex flex-column flex-sm-row gap-2">
             <a href="{{ route('warga.import') }}"
-            class="btn btn-outline-success d-inline-flex align-items-center justify-content-center gap-2">
+            class="btn btn-sm btn-outline-success d-inline-flex align-items-center justify-content-center gap-2 py-2">
                 <i class="bi bi-file-earmark-excel"></i>
                 <span>Import Excel</span>
             </a>
 
             <a href="{{ route('warga.export', request()->query()) }}"
-            class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2">
+            class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 py-2">
                 <i class="bi bi-download"></i>
                 <span>Export Excel</span>
             </a>
 
             <a href="{{ route('warga.create') }}"
-            class="btn app-warga-add-button d-inline-flex align-items-center justify-content-center gap-2">
+            class="btn btn-sm app-warga-add-button d-inline-flex align-items-center justify-content-center gap-2 py-2">
                 <i class="bi bi-plus-lg"></i>
                 <span>Tambah Warga</span>
             </a>
