@@ -45,6 +45,7 @@ class BatalkanSuratRequest extends FormRequest
         return [
             'alasan' => ['required', 'string', 'min:10', 'max:500'],
             'source' => ['nullable', 'in:arsip'],
+            'surat_id' => ['nullable', 'integer', 'min:1'],
             'q' => ['nullable', 'string', 'max:100'],
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date'],
@@ -74,6 +75,8 @@ class BatalkanSuratRequest extends FormRequest
             'alasan.min' => 'Alasan pembatalan minimal 10 karakter.',
             'alasan.max' => 'Alasan pembatalan maksimal 500 karakter.',
             'source.in' => 'Sumber permintaan tidak valid.',
+            'surat_id.integer' => 'Surat tidak valid.',
+            'surat_id.min' => 'Surat tidak valid.',
             'q.max' => 'Pencarian maksimal 100 karakter.',
             'tanggal_mulai.date' => 'Tanggal mulai tidak valid.',
             'tanggal_selesai.date' => 'Tanggal selesai tidak valid.',

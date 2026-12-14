@@ -87,9 +87,6 @@
                     <tbody>
                         @forelse ($surat as $item)
                             @php
-                                $alasanBatal = data_get($item->pembatalan, 'new_values.alasan');
-                                $pembatalanPada = data_get($item->pembatalan, 'created_at');
-                                $pembatalanOleh = data_get($item->pembatalan, 'user.name');
                                 $isDibatalkan = $item->status === 'dibatalkan';
                                 $hasFile = !empty($item->file_hasil) && !empty($item->file_hash);
                                 $canCancel =
@@ -104,15 +101,12 @@
                                 <td>{{ $item->jenisSurat?->nama_jenis ?? '-' }}</td>
                                 <td class="text-center">
                                     <x-status-badge :status="$item->status" />
-                                    @if ($isDibatalkan && $alasanBatal)
+                                    @if ($isDibatalkan)
                                         <div class="mt-2">
                                             <button type="button" class="btn btn-sm btn-outline-danger"
                                                 data-bs-toggle="modal" data-bs-target="#lihatAlasanBatalModal"
-                                                data-cancellation-number="{{ $item->nomor_surat ?: '-' }}"
-                                                data-cancellation-resident="{{ $item->warga?->nama_lengkap ?: '-' }}"
-                                                data-cancellation-reason="{{ $alasanBatal }}"
-                                                data-cancellation-user="{{ $pembatalanOleh ?: 'Tidak diketahui' }}"
-                                                data-cancellation-date="{{ $pembatalanPada?->format('d-m-Y H:i') ?: 'Tidak diketahui' }}">
+                                                data-cancellation-id="{{ $item->id_surat }}"
+                                                data-cancellation-url="{{ route('arsip.pembatalan', $item->id_surat) }}">
                                                 <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
                                                 Alasan
                                             </button>
@@ -169,6 +163,7 @@
                                                 class="btn btn-sm app-arsip-action app-arsip-action--cancel"
                                                 data-bs-toggle="modal" data-bs-target="#batalkanSuratModal"
                                                 data-cancel-url="{{ route('surat.cancel', $item->id_surat) }}"
+                                                data-surat-id="{{ $item->id_surat }}"
                                                 data-cancel-number="{{ $item->nomor_surat }}"
                                                 data-cancel-resident="{{ $item->warga?->nama_lengkap ?: '-' }}"
                                                 aria-label="Batalkan surat" title="Batalkan surat">
@@ -213,6 +208,7 @@
                     <form id="batalkanSuratForm" method="POST" novalidate data-cancel-form>
                         @csrf
                         <input type="hidden" name="source" value="arsip">
+                        <input type="hidden" name="surat_id" value="{{ old('surat_id') }}" data-cancel-id>
                         @foreach (request()->only(['q', 'tanggal_mulai', 'tanggal_selesai', 'status', 'page']) as $filterName => $filterValue)
                             @if ($filterValue !== null && $filterValue !== '')
                                 <input type="hidden" name="{{ $filterName }}" value="{{ $filterValue }}">
@@ -236,6 +232,7 @@
                             @if ($errors->batalSurat->has('alasan'))
                                 <div class="invalid-feedback d-block">{{ $errors->batalSurat->first('alasan') }}</div>
                             @endif
+                            <div class="invalid-feedback d-block" data-cancel-error></div>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
@@ -286,56 +283,7 @@
 
 @push('scripts')
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-            tooltipTriggerList.forEach(el => new bootstrap.Tooltip(el));
-
-            const cancelModal = document.getElementById('batalkanSuratModal');
-            const cancelForm = document.querySelector('[data-cancel-form]');
-            const cancelReasonInput = document.querySelector('[data-cancel-reason-input]');
-
-            cancelModal?.addEventListener('show.bs.modal', function(event) {
-                const trigger = event.relatedTarget;
-                const number = trigger?.dataset.cancelNumber || '-';
-                const resident = trigger?.dataset.cancelResident || '-';
-
-                cancelModal.querySelector('[data-cancel-number]').textContent = number;
-                cancelModal.querySelector('[data-cancel-resident]').textContent = resident;
-                cancelForm.action = trigger?.dataset.cancelUrl || '';
-            });
-
-            cancelModal?.addEventListener('shown.bs.modal', function() {
-                cancelReasonInput?.focus();
-            });
-
-            cancelForm?.addEventListener('submit', function(event) {
-                if (!cancelForm.checkValidity()) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    cancelForm.classList.add('was-validated');
-                    cancelReasonInput?.focus();
-                    return;
-                }
-
-                const submitButton = cancelForm.querySelector('[data-cancel-submit]');
-                const submitLabel = cancelForm.querySelector('[data-cancel-submit-label]');
-                if (submitButton) submitButton.disabled = true;
-                if (submitLabel) submitLabel.textContent = 'Menyimpan...';
-            });
-
-            const failedCancellation = @json($errors->batalSurat->has('alasan'));
-            if (failedCancellation && cancelModal) {
-                bootstrap.Modal.getOrCreateInstance(cancelModal).show();
-            }
-
-            document.getElementById('lihatAlasanBatalModal')?.addEventListener('show.bs.modal', function(event) {
-                const trigger = event.relatedTarget;
-                this.querySelector('[data-view-cancellation-number]').textContent = trigger?.dataset.cancellationNumber || '-';
-                this.querySelector('[data-view-cancellation-resident]').textContent = trigger?.dataset.cancellationResident || '-';
-                this.querySelector('[data-view-cancellation-reason]').textContent = trigger?.dataset.cancellationReason || '-';
-                this.querySelector('[data-view-cancellation-user]').textContent = trigger?.dataset.cancellationUser || '-';
-                this.querySelector('[data-view-cancellation-date]').textContent = trigger?.dataset.cancellationDate || '-';
-            });
-        });
+        window.arsipCancellationValidationFailed = @json($errors->batalSurat->has('alasan'));
+        window.arsipCancellationId = @json(old('surat_id'));
     </script>
 @endpush

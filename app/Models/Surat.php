@@ -114,6 +114,7 @@ class Surat extends Model
             'id_surat'
         )
             ->where('module', 'surat')
-            ->where('activity', 'CANCEL');
+            ->where('activity', 'CANCEL')
+            ->latestOfMany('created_at');
     }
 }

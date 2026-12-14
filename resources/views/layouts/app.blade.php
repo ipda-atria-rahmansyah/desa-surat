@@ -78,7 +78,7 @@
             </div>
             <div class="d-flex align-items-center gap-2 gap-md-3">
                 {{-- <a href="{{ route('create-letter-step-1-to-3') }}" class="btn btn-primary app-topbar-quick-action app-touch-target"><i class="bi bi-pencil-square"></i><span class="d-none d-sm-inline">Buat Surat</span></a> --}}
-                <div class="dropdown">
+                {{-- <div class="dropdown">
                     <button class="btn app-topbar-icon app-notification-button position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifikasi">
                         <i class="bi bi-bell-fill"></i><span class="app-notification-badge">{{ count($notifications) }}</span>
                     </button>
@@ -90,7 +90,7 @@
                             <div class="app-notification-empty">Tidak ada notifikasi baru</div>
                         @endforelse
                     </div>
-                </div>
+                </div> --}}
                 <div class="dropdown">
                     <button class="btn app-profile-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <span class="app-avatar rounded-circle bg-body-secondary d-flex align-items-center justify-content-center"><i class="bi bi-person-fill"></i></span>

@@ -267,6 +267,47 @@ class ArsipSuratPageTest extends TestCase
     }
 
     /**
+     * Endpoint detail hanya mengembalikan data audit yang diperlukan modal.
+     */
+    public function test_endpoint_detail_pembatalan_mengembalikan_data_terbatas(): void
+    {
+        $user = $this->buatUser();
+        $surat = Surat::factory()->untukWarga(Warga::factory()->create([
+            'nama_lengkap' => 'Warga Detail Terpilih',
+        ]))->dibuatOleh($user)->create(['status' => 'dibatalkan']);
+        ActivityLog::query()->create([
+            'user_id' => $user->id,
+            'activity' => 'CANCEL',
+            'module' => 'surat',
+            'record_id' => $surat->id_surat,
+            'description' => 'Audit pembatalan surat.',
+            'new_values' => ['status' => 'dibatalkan', 'alasan' => 'Data surat perlu diperbaiki.'],
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(route('arsip.pembatalan', $surat->id_surat))
+            ->assertOk()
+            ->assertJsonPath('data.id_surat', $surat->id_surat)
+            ->assertJsonPath('data.alasan', 'Data surat perlu diperbaiki.')
+            ->assertJsonMissingPath('data.password')
+            ->assertJsonMissingPath('data.nik');
+    }
+
+    /**
+     * Surat lama tanpa audit pembatalan mendapat respons 422 yang aman.
+     */
+    public function test_endpoint_detail_pembatalan_aman_saat_log_tidak_tersedia(): void
+    {
+        $user = $this->buatUser();
+        $surat = Surat::factory()->dibuatOleh($user)->create(['status' => 'dibatalkan']);
+
+        $this->actingAs($user)
+            ->getJson(route('arsip.pembatalan', $surat->id_surat))
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Data pembatalan surat belum tersedia.');
+    }
+
+    /**
      * Operator lain tidak dapat membatalkan surat yang dibuat pengguna lain.
      */
     public function test_pembatalan_ditolak_untuk_pengguna_yang_bukan_pembuat(): void

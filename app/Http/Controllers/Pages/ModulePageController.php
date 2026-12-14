@@ -100,6 +100,7 @@ class ModulePageController extends Controller
 
         return view('pages.arsip.index', [
             'surat' => $query->paginate(6)->withQueryString(),
+            'cancelSuratId' => old('surat_id'),
         ]);
     }
 

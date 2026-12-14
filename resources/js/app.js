@@ -28,6 +28,7 @@ document.querySelectorAll('[data-password-toggle]').forEach((button) => {
 });
 import Alpine from 'alpinejs';
 import './warga-search';
+import './arsip';
 
 const sidebarStorageKey = 'desa-surat.sidebar-collapsed';
 

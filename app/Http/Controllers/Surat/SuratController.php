@@ -764,6 +764,41 @@ class SuratController extends Controller
     }
 
     /**
+     * Mengembalikan ringkasan audit pembatalan untuk modal Arsip Surat.
+     *
+     * Hanya data presentasi yang disetujui yang dikirim agar endpoint tidak
+     * membocorkan kolom sensitif dari surat, warga, atau pengguna.
+     *
+     * @param  Surat  $surat  Surat yang diambil melalui binding id_surat.
+     * @return JsonResponse Ringkasan pembatalan atau error berbahasa Indonesia.
+     */
+    public function cancellationDetails(Surat $surat): JsonResponse
+    {
+        $surat->loadMissing(['warga', 'pembatalan.user']);
+
+        if ($surat->status !== 'dibatalkan' || ! $surat->pembatalan) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data pembatalan surat belum tersedia.',
+            ], 422);
+        }
+
+        $pembatalan = $surat->pembatalan;
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id_surat' => $surat->id_surat,
+                'nomor_surat' => $surat->nomor_surat,
+                'nama_warga' => $surat->warga?->nama_lengkap ?? '-',
+                'alasan' => data_get($pembatalan->new_values, 'alasan', '-'),
+                'dibatalkan_oleh' => $pembatalan->user?->name ?? 'Tidak diketahui',
+                'waktu_pembatalan' => $pembatalan->created_at?->timezone('Asia/Jakarta')->format('d-m-Y H:i') ?? 'Tidak diketahui',
+            ],
+        ]);
+    }
+
+    /**
      * Menentukan halaman kembali setelah pembatalan tanpa mempercayai URL
      * redirect dari klien; parameter filter hanya diteruskan dari query Arsip.
      *

@@ -54,6 +54,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/buat-surat/hasil/{id}/batal', [SuratController::class, 'cancel'])
         ->whereNumber('id')
         ->name('surat.cancel');
+    Route::get('/arsip/{surat}/pembatalan', [SuratController::class, 'cancellationDetails'])
+        ->whereNumber('surat')
+        ->name('arsip.pembatalan');
     Route::get('/data-warga', [ModulePageController::class, 'warga'])->name('warga.index');
     Route::get('/data-warga/tambah', [WargaController::class, 'create'])->name('warga.create');
     Route::post('/data-warga', [WargaController::class, 'store'])->name('warga.store');
