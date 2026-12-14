@@ -224,6 +224,20 @@ body {
 .app-chart-caption { color: var(--app-text-muted); font-size: 10px; }
 .app-legend { width: 100%; max-width: 280px; font-size: 10px; }
 
+/*
+ * Komponen Rekapitulasi Surat: kontrol dan grafik mengikuti acuan desain M4.
+ * Kelas app-* dibatasi pada struktur grafik dan ukuran kontrol yang tidak
+ * tersedia sebagai komponen Bootstrap siap pakai.
+ */
+.app-rekap-top-filter .app-rekap-date { min-width: 220px; min-height: 48px; border: 1px solid var(--app-border); border-radius: var(--bs-border-radius); background: white; }
+.app-rekap-top-filter .app-rekap-date .input-group-text { border: 0; color: var(--app-text-muted); background: transparent; }
+.app-rekap-top-filter .app-rekap-date .form-control { min-width: 0; border: 0; color: var(--app-text-muted); }
+.app-rekap-reset, .app-rekap-filter { min-height: 48px; min-width: 48px; }
+.app-rekap-filter { min-width: 120px; }
+.app-rekap-months { min-height: 240px; padding-top: 24px; }
+.app-rekap-bar { width: min(42px, 70%); min-height: 12px; border-radius: 8px 8px 0 0; background: var(--app-primary); }
+.app-rekap-progress { width: min(220px, 45vw); height: 12px; }
+
 /* Tipografi Pengaturan Pengguna: menjaga tabel dan kontrol tetap terbaca meski .app-table global dipakai halaman lain. */
 .app-pengaturan-page .app-description { font-size: 14px; }
 .app-pengaturan-page > .row:first-of-type .app-card .card-body { padding: 20px; }

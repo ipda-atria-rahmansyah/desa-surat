@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Pages;
 
-use App\Models\ActivityLog;
-use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Arsip\FilterArsipRequest;
 use App\Http\Requests\Pengaturan\FilterPejabatRequest;
@@ -12,14 +10,16 @@ use App\Http\Requests\Pengaturan\StorePenggunaRequest;
 use App\Http\Requests\Pengaturan\UpdatePenggunaRequest;
 use App\Http\Requests\Rekap\FilterRekapRequest;
 use App\Http\Requests\Warga\FilterWargaRequest;
+use App\Models\ActivityLog;
 use App\Models\Pejabat;
 use App\Models\Surat;
 use App\Models\User;
 use App\Models\Warga;
 use App\Support\Activity\ActivityRecorder;
+use App\Support\Rekap\RekapData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ModulePageController extends Controller
@@ -113,80 +113,25 @@ class ModulePageController extends Controller
      * @param  FilterRekapRequest  $request  Filter rekap yang tervalidasi.
      * @return View Halaman rekap dengan seluruh agregasi server-side.
      */
-    public function rekap(FilterRekapRequest $request): View
+    public function rekap(FilterRekapRequest $request, RekapData $rekapData): View
     {
         $filters = $request->validated();
-        $endDate = isset($filters['tanggal_selesai']) && $filters['tanggal_selesai'] !== ''
-            ? Carbon::parse($filters['tanggal_selesai'])->endOfDay()
-            : Carbon::today()->endOfDay();
-        $startDate = isset($filters['tanggal_mulai']) && $filters['tanggal_mulai'] !== ''
-            ? Carbon::parse($filters['tanggal_mulai'])->startOfDay()
-            : $endDate->copy()->subDays(29)->startOfDay();
-
-        $kategoriNames = [
-            'kematian' => 'Surat Kematian',
-            'kelahiran' => 'Surat Kelahiran',
-            'keterangan_umum' => 'Surat Keterangan Umum',
-            'pindah' => 'Surat Pindah',
-        ];
-
-        $query = Surat::query()
-            ->with(['kategoriSurat', 'warga'])
-            ->where('status', '!=', 'dibatalkan')
-            ->whereBetween('tanggal_surat', [$startDate, $endDate]);
-
-        if (($filters['kategori'] ?? '') !== '') {
-            $namaKategori = $kategoriNames[$filters['kategori']] ?? null;
-
-            $query->whereHas('kategoriSurat', function ($kategori) use ($namaKategori): void {
-                $kategori->where('nama_kategori', $namaKategori);
-            });
-        }
-
-        $surat = $query->get();
-        $kategoriLabels = [
-            'kematian' => 'Kematian',
-            'kelahiran' => 'Kelahiran',
-            'keterangan_umum' => 'Keterangan Umum',
-            'pindah' => 'Pindah',
-        ];
-        $detail = collect($kategoriLabels)->map(function (string $label, string $key) use ($surat): array {
-            $namaKategori = 'Surat ' . $label;
-
-            $jumlah = $surat->filter(
-                fn (Surat $item): bool => $item->kategoriSurat?->nama_kategori === $namaKategori
-            )->count();
-
-            return ['key' => $key, 'label' => $label, 'jumlah' => $jumlah];
-        })->values();
-        $total = $surat->count();
-        $warga = $surat->whereNotNull('warga_id')->count();
-        $previousStart = $startDate->copy()->subDays($startDate->diffInDays($endDate) + 1);
-        $previousEnd = $startDate->copy()->subDay()->endOfDay();
-        $previousQuery = Surat::query()
-            ->where('status', '!=', 'dibatalkan')
-            ->whereBetween('tanggal_surat', [$previousStart, $previousEnd]);
-        if (($filters['kategori'] ?? '') !== '') {
-            $namaKategori = $kategoriNames[$filters['kategori']] ?? null;
-
-            $previousQuery->whereHas('kategoriSurat', function ($kategori) use ($namaKategori): void {
-                $kategori->where('nama_kategori', $namaKategori);
-            });
-        }
-
-        $previousTotal = $previousQuery->count();
-        $change = $previousTotal === 0 ? ($total > 0 ? 100 : 0) : round((($total - $previousTotal) / $previousTotal) * 100);
-        $monthly = $surat->groupBy(fn (Surat $item): string => $item->tanggal_surat?->format('Y-m'))->map->count();
+        $data = $rekapData->all($filters);
+        $total = $data['total'];
+        $period = $data['period'];
 
         return view('pages.rekap.index', [
-            'detail' => $detail,
-            'monthly' => $monthly,
+            'detail' => $data['detail'],
+            'monthly' => $data['monthly'],
+            'years' => $data['years'],
             'total' => $total,
-            'suratUntukWarga' => $warga,
-            'suratLainnya' => $total - $warga,
-            'change' => $change,
-            'startDate' => $startDate,
-            'endDate' => $endDate,
+            'suratUntukWarga' => $data['warga'],
+            // Clamp sebagai perlindungan tampilan; total dan jumlah warga kini memakai scope sama.
+            'suratLainnya' => max(0, $total - $data['warga']),
+            'change' => 0,
+            'startDate' => $period['start'],
+            'endDate' => $period['end'],
+            'selectedYear' => (int) ($filters['tahun'] ?? now('Asia/Jakarta')->year),
             'selectedCategory' => $filters['kategori'] ?? '',
         ]);
     }
@@ -295,7 +240,7 @@ class ModulePageController extends Controller
             $updateData = [
                 'name' => $data['name'],
                 'username' => $data['username'],
-                'email' => $data['username'] . '@desa.local',
+                'email' => $data['username'].'@desa.local',
                 'role' => $data['role'],
             ];
 
@@ -310,7 +255,7 @@ class ModulePageController extends Controller
                 'user_id' => $request->user()->getAuthIdentifier(),
                 'activity' => 'UPDATE',
                 'module' => 'pengguna',
-                'description' => 'Memperbarui akun pengguna: ' . $user->username,
+                'description' => 'Memperbarui akun pengguna: '.$user->username,
                 'record_id' => $user->getKey(),
                 'old_values' => $oldValues,
                 'new_values' => $user->only([
@@ -336,7 +281,7 @@ class ModulePageController extends Controller
         DB::transaction(function () use ($request) {
             $user = User::create([
                 ...$request->safe()->except(['is_active']),
-                'email' => $request->validated('username') . '@desa.local',
+                'email' => $request->validated('username').'@desa.local',
                 'is_active' => $request->boolean('is_active'),
             ]);
 
@@ -344,7 +289,7 @@ class ModulePageController extends Controller
                 'user_id' => $request->user()->getAuthIdentifier(),
                 'activity' => 'CREATE',
                 'module' => 'pengguna',
-                'description' => 'Menambahkan pengguna: ' . $user->username,
+                'description' => 'Menambahkan pengguna: '.$user->username,
                 'record_id' => $user->getKey(),
                 'old_values' => null,
                 'new_values' => $user->only([
@@ -369,7 +314,6 @@ class ModulePageController extends Controller
      * @param  User  $user  Pengguna yang statusnya akan dibalik.
      * @return RedirectResponse Kembali ke daftar pengguna dengan pesan hasil aksi.
      */
-
     public function toggleStatusPengguna(User $user): RedirectResponse
     {
         if ($user->is(auth()->user())) {
@@ -408,7 +352,7 @@ class ModulePageController extends Controller
                 'activity' => 'UPDATE',
                 'module' => 'pengguna',
                 'description' => ($newStatus ? 'Mengaktifkan' : 'Menonaktifkan')
-                    . ' akun pengguna: ' . $target->username,
+                    .' akun pengguna: '.$target->username,
                 'record_id' => $target->getKey(),
                 'old_values' => [
                     'is_active' => $oldStatus,
@@ -428,11 +372,9 @@ class ModulePageController extends Controller
         return back()->with('success', 'Status pengguna berhasil diperbarui.');
     }
 
-
     /**
      * Menghapus akun pengguna jika belum memiliki surat atau warga yang dibuat.
      */
-
     public function hapusPengguna(User $user): RedirectResponse
     {
         // Mencegah Admin menghapus akun yang sedang digunakan.
@@ -481,7 +423,7 @@ class ModulePageController extends Controller
                 'user_id' => auth()->id(),
                 'activity' => 'DELETE',
                 'module' => 'pengguna',
-                'description' => 'Menghapus akun pengguna: ' . $target->username,
+                'description' => 'Menghapus akun pengguna: '.$target->username,
                 'record_id' => $target->getKey(),
                 'old_values' => $oldValues,
                 'new_values' => null,

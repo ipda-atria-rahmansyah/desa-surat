@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::table('tbmaster_warga', function (Blueprint $table): void {
             // Data lama dianggap aktif karena tidak memiliki riwayat status.
-            $table->boolean('is_active')->default(true)->after('desa_id');
+            $table->boolean('is_active')->default(true)->after('nama_lengkap');
             $table->index(['desa_id', 'is_active'], 'idx_warga_desa_active');
         });
     }

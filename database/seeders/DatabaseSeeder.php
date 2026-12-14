@@ -29,33 +29,33 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
         ]);
 
-        $warga = Warga::factory()->count(10)->create();
-        $operator = User::query()->where('role', 'operator')->firstOrFail();
-        $kategori = KategoriSurat::factory()->create([
-            'nama_kategori' => 'Kependudukan',
-            'kode_nomor' => 'KPD',
-        ]);
-        $jenis = JenisSurat::factory()->create([
-            'kategori_surat_id' => $kategori->getKey(),
-            'nama_jenis' => 'Surat Keterangan Domisili',
-        ]);
+        // $warga = Warga::factory()->count(10)->create();
+        // $operator = User::query()->where('role', 'operator')->firstOrFail();
+        // $kategori = KategoriSurat::factory()->create([
+        //     'nama_kategori' => 'Kependudukan',
+        //     'kode_nomor' => 'KPD',
+        // ]);
+        // $jenis = JenisSurat::factory()->create([
+        //     'kategori_surat_id' => $kategori->getKey(),
+        //     'nama_jenis' => 'Surat Keterangan Domisili',
+        // ]);
 
-        Surat::factory()
-            ->count(15)
-            ->state([
-                'kategori_surat_id' => $kategori->getKey(),
-                'jenis_surat_id' => $jenis->getKey(),
-                'user_id' => $operator->getKey(),
-            ])
-            ->sequence(fn ($sequence): array => [
-                'warga_id' => $warga[$sequence->index % $warga->count()]->getKey(),
-                'nomor_urut' => $sequence->index + 1,
-                'nomor_surat' => sprintf('%03d/DS/2026', $sequence->index + 1),
-                'tahun_nomor' => 2026,
-                'tanggal_surat' => now()->subDays($sequence->index)->toDateString(),
-            ])
-            ->create();
+        // Surat::factory()
+        //     ->count(15)
+        //     ->state([
+        //         'kategori_surat_id' => $kategori->getKey(),
+        //         'jenis_surat_id' => $jenis->getKey(),
+        //         'user_id' => $operator->getKey(),
+        //     ])
+        //     ->sequence(fn ($sequence): array => [
+        //         'warga_id' => $warga[$sequence->index % $warga->count()]->getKey(),
+        //         'nomor_urut' => $sequence->index + 1,
+        //         'nomor_surat' => sprintf('%03d/DS/2026', $sequence->index + 1),
+        //         'tahun_nomor' => 2026,
+        //         'tanggal_surat' => now()->subDays($sequence->index)->toDateString(),
+        //     ])
+        //     ->create();
 
-        Pejabat::factory()->count(4)->create();
+        // Pejabat::factory()->count(4)->create();
     }
 }
