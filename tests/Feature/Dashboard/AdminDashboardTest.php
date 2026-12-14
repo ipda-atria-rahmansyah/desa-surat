@@ -56,7 +56,7 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Total Kategori Surat')
             ->assertSee('Total Jenis Surat')
             ->assertSee('Total Pengguna Aktif')
-            ->assertSee('Aktivitas Pengguna Terbaru')
+            ->assertSee('Log Aktivitas')
             ->assertSee('Kematian')
             ->assertSee('Kelahiran')
             ->assertSee('Keterangan Umum')
@@ -74,7 +74,7 @@ class AdminDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('app-donut--empty', false)
             ->assertSee('Belum ada surat terbaru.')
-            ->assertSee('Belum ada aktivitas pengguna.');
+            ->assertSee('Belum ada log aktivitas.');
     }
 
     /**

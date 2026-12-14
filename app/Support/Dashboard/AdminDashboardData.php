@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Warga;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Menyediakan seluruh data agregat Dashboard Admin dari database.
@@ -41,7 +42,7 @@ class AdminDashboardData
         return [
             'statistics' => $this->statistics($surat),
             'letters' => $this->latestLetters($surat),
-            'categories' => $categories,
+            'categories' => $this->withDonutAngles($categories),
             'categoryTotal' => collect($categories)->sum('value'),
             'activities' => $this->latestActivities(),
         ];
@@ -92,7 +93,25 @@ class AdminDashboardData
             ->latest('tanggal_surat')
             ->latest('id_surat')
             ->limit(5)
-            ->get();
+            ->get()
+            ->map(fn (Surat $surat): array => $this->formatLetter($surat));
+    }
+
+    /**
+     * Menyamakan kontrak baris Surat Terbaru untuk seluruh role dashboard.
+     *
+     * @param  Surat  $surat  Surat yang sudah memuat relasi tampilan.
+     * @return array<string, string> Nilai siap escape oleh view.
+     */
+    private function formatLetter(Surat $surat): array
+    {
+        return [
+            'number' => (string) ($surat->nomor_surat ?? '-'),
+            'type' => (string) ($surat->jenisSurat?->nama_jenis ?? '-'),
+            'resident' => (string) ($surat->warga?->nama_lengkap ?? '-'),
+            'date' => $surat->tanggal_surat?->locale('id')->translatedFormat('d M Y') ?? '-',
+            'status' => (string) ($surat->status ?? '-'),
+        ];
     }
 
     /**
@@ -122,9 +141,28 @@ class AdminDashboardData
     }
 
     /**
-     * Mengambil lima aktivitas terbaru dan eager-load pengguna pelakunya.
+     * Menghitung sudut kumulatif donut dari agregat kategori yang sama dengan
+     * kartu dan total pusat, sehingga visual tidak memakai angka hardcode.
      *
-     * @return Collection<int, ActivityLog> Aktivitas terbaru lintas pengguna.
+     * @param  array<int, array{name: string, value: int, tone: string}>  $categories  Agregat empat kategori resmi.
+     * @return array<int, array{name: string, value: int, tone: string, end: float}> Kategori dengan sudut akhir.
+     */
+    private function withDonutAngles(array $categories): array
+    {
+        $total = max(1, array_sum(array_column($categories, 'value')));
+        $angle = 0.0;
+
+        return array_map(static function (array $category) use (&$angle, $total): array {
+            $angle += ((int) $category['value'] / $total) * 360;
+
+            return [...$category, 'end' => $angle];
+        }, $categories);
+    }
+
+    /**
+     * Mengambil delapan aktivitas terbaru dan eager-load pengguna pelakunya.
+     *
+     * @return Collection<int, array<string, string>> Aktivitas aman untuk dashboard.
      */
     private function latestActivities(): Collection
     {
@@ -132,8 +170,16 @@ class AdminDashboardData
             ->with('user:id_user,name,role')
             ->latest('created_at')
             ->latest('id_activity_log')
-            ->limit(5)
-            ->get();
+            ->limit(8)
+            ->get()
+            ->map(static fn (ActivityLog $activity): array => [
+                'date' => $activity->created_at?->locale('id')->translatedFormat('d M Y H:i') ?? '-',
+                'user' => $activity->user?->name ?? 'Sistem',
+                'role' => $activity->user?->role === 'admin' ? 'Admin' : ($activity->user?->role === 'operator' ? 'Operator' : '-'),
+                'activity' => (string) ($activity->activity ?? '-'),
+                'module' => (string) ($activity->module ?? '-'),
+                'description' => Str::limit((string) ($activity->description ?? '-'), 100),
+            ]);
     }
 
     /**

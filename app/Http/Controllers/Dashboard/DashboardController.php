@@ -33,7 +33,11 @@ class DashboardController extends Controller
         return view('pages.dashboard.dashboard', [
             'operatorName' => $request->user()->name,
             'isAdmin' => $request->user()->role === 'admin',
-            'todayLabel' => now()->translatedFormat('l, d F Y'),
+            'roleLabel' => $request->user()->role === 'admin' ? 'Admin!' : 'Operator!',
+            'todayLabel' => now('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y'),
+            'statisticsGrid' => $request->user()->role === 'admin'
+                ? 'row-cols-1 row-cols-sm-2 row-cols-lg-3'
+                : 'row-cols-1 row-cols-sm-2 row-cols-xl-4',
             ...$data,
         ]);
     }
@@ -71,7 +75,7 @@ class DashboardController extends Controller
                 'date' => $surat->tanggal_surat->translatedFormat('d M Y'),
                 'status' => $surat->status,
             ])->all(),
-            'categories' => $categories,
+            'categories' => $this->withDonutAngles($categories),
             'categoryTotal' => collect($categories)->sum('value'),
             'activities' => collect(),
         ];
@@ -94,5 +98,23 @@ class DashboardController extends Controller
         $counts = (clone $query)->join('tbmaster_kategori_surat', 'tbtr_surat.kategori_surat_id', '=', 'tbmaster_kategori_surat.id_kategori_surat')->whereIn('tbmaster_kategori_surat.nama_kategori', array_keys($official))->selectRaw('tbmaster_kategori_surat.nama_kategori, COUNT(*) AS total')->groupBy('tbmaster_kategori_surat.nama_kategori')->pluck('total', 'nama_kategori');
 
         return collect($official)->map(static fn (array $category, string $name): array => ['name' => $category['label'], 'value' => (int) $counts->get($name, 0), 'tone' => $category['tone']])->values()->all();
+    }
+
+    /**
+     * Menghasilkan sudut akhir donut dari data kategori operator.
+     *
+     * @param  array<int, array{name: string, value: int, tone: string}>  $categories  Agregat kategori operator.
+     * @return array<int, array{name: string, value: int, tone: string, end: float}> Data grafik lengkap.
+     */
+    private function withDonutAngles(array $categories): array
+    {
+        $total = max(1, array_sum(array_column($categories, 'value')));
+        $angle = 0.0;
+
+        return array_map(static function (array $category) use (&$angle, $total): array {
+            $angle += ((int) $category['value'] / $total) * 360;
+
+            return [...$category, 'end' => $angle];
+        }, $categories);
     }
 }
