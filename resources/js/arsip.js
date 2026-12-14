@@ -15,15 +15,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
         cancelForm?.setAttribute('action', trigger.dataset.cancelUrl || '');
         cancelForm?.querySelector('[data-cancel-id]')?.setAttribute('value', trigger.dataset.suratId || '');
-        cancelModal.querySelector('[data-cancel-number]').textContent = trigger.dataset.cancelNumber || '-';
-        cancelModal.querySelector('[data-cancel-resident]').textContent = trigger.dataset.cancelResident || '-';
+        cancelModal.querySelector('[data-cancel-number]')?.replaceChildren(
+            document.createTextNode(trigger.dataset.cancelNumber || '-'),
+        );
+        cancelModal.querySelector('[data-cancel-resident]')?.replaceChildren(
+            document.createTextNode(trigger.dataset.cancelResident || '-'),
+        );
         if (reasonInput) reasonInput.value = '';
     });
 
     cancelForm?.addEventListener('submit', (event) => {
         if (!cancelForm.getAttribute('action')) {
             event.preventDefault();
-            cancelModal?.querySelector('[data-cancel-error]').replaceChildren(document.createTextNode('Surat yang akan dibatalkan belum dipilih.'));
+            cancelModal.querySelector('[data-cancel-error]')?.replaceChildren(
+                document.createTextNode('Surat yang akan dibatalkan belum dipilih.'),
+            );
             return;
         }
         if (!cancelForm.checkValidity()) {
@@ -44,8 +50,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (trigger) {
             cancelForm?.setAttribute('action', trigger.dataset.cancelUrl || '');
             cancelForm?.querySelector('[data-cancel-id]')?.setAttribute('value', id);
-            cancelModal.querySelector('[data-cancel-number]').textContent = trigger.dataset.cancelNumber || '-';
-            cancelModal.querySelector('[data-cancel-resident]').textContent = trigger.dataset.cancelResident || '-';
+            cancelModal.querySelector('[data-cancel-number]')?.replaceChildren(
+                document.createTextNode(trigger.dataset.cancelNumber || '-'),
+            );
+            cancelModal.querySelector('[data-cancel-resident]')?.replaceChildren(
+                document.createTextNode(trigger.dataset.cancelResident || '-'),
+            );
             bootstrap.Modal.getOrCreateInstance(cancelModal).show();
         }
     }
@@ -53,7 +63,11 @@ document.addEventListener('DOMContentLoaded', () => {
     cancellationModal?.addEventListener('show.bs.modal', async (event) => {
         const trigger = event.relatedTarget;
         const body = cancellationModal.querySelector('.modal-body');
-        const set = (selector, value) => { cancellationModal.querySelector(selector).textContent = value || '-'; };
+        const set = (selector, value) => {
+            cancellationModal.querySelector(selector)?.replaceChildren(
+                document.createTextNode(value || '-'),
+            );
+        };
         detailRequest?.abort();
         detailRequest = new AbortController();
         body.replaceChildren(Object.assign(document.createElement('div'), { className: 'spinner-border spinner-border-sm', role: 'status' }));

@@ -294,6 +294,35 @@ class ArsipSuratPageTest extends TestCase
     }
 
     /**
+     * Endpoint memilih log CANCEL terbaru, bukan log aktivitas lain pada surat.
+     */
+    public function test_endpoint_detail_mengambil_log_cancel_terbaru(): void
+    {
+        $user = $this->buatUser();
+        $surat = Surat::factory()->dibuatOleh($user)->create(['status' => 'dibatalkan']);
+
+        ActivityLog::query()->create([
+            'user_id' => $user->id,
+            'activity' => 'UPDATE',
+            'module' => 'surat',
+            'record_id' => $surat->id_surat,
+            'new_values' => ['alasan' => 'Bukan pembatalan.'],
+        ]);
+        ActivityLog::query()->create([
+            'user_id' => $user->id,
+            'activity' => 'CANCEL',
+            'module' => 'surat',
+            'record_id' => $surat->id_surat,
+            'new_values' => ['status' => 'dibatalkan', 'alasan' => 'Alasan pembatalan terbaru.'],
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(route('arsip.pembatalan', $surat->id_surat))
+            ->assertOk()
+            ->assertJsonPath('data.alasan', 'Alasan pembatalan terbaru.');
+    }
+
+    /**
      * Surat lama tanpa audit pembatalan mendapat respons 422 yang aman.
      */
     public function test_endpoint_detail_pembatalan_aman_saat_log_tidak_tersedia(): void

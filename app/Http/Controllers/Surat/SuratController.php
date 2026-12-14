@@ -774,16 +774,26 @@ class SuratController extends Controller
      */
     public function cancellationDetails(Surat $surat): JsonResponse
     {
-        $surat->loadMissing(['warga', 'pembatalan.user']);
+        $surat->loadMissing('warga');
 
-        if ($surat->status !== 'dibatalkan' || ! $surat->pembatalan) {
+        // Query eksplisit dipakai agar filter audit diterapkan sebelum mengambil
+        // log terbaru; ini menghindari relasi agregat yang dapat mengabaikan
+        // filter CANCEL pada beberapa versi driver database.
+        $pembatalan = ActivityLog::query()
+            ->with('user')
+            ->where('record_id', $surat->id_surat)
+            ->where('module', 'surat')
+            ->where('activity', 'CANCEL')
+            ->latest('created_at')
+            ->latest('id_activity_log')
+            ->first();
+
+        if ($surat->status !== 'dibatalkan' || ! $pembatalan) {
             return response()->json([
                 'success' => false,
                 'message' => 'Data pembatalan surat belum tersedia.',
             ], 422);
         }
-
-        $pembatalan = $surat->pembatalan;
 
         return response()->json([
             'success' => true,
@@ -791,7 +801,8 @@ class SuratController extends Controller
                 'id_surat' => $surat->id_surat,
                 'nomor_surat' => $surat->nomor_surat,
                 'nama_warga' => $surat->warga?->nama_lengkap ?? '-',
-                'alasan' => data_get($pembatalan->new_values, 'alasan', '-'),
+                'alasan' => data_get($pembatalan->new_values, 'alasan')
+                    ?? 'Alasan pembatalan tidak tercatat.',
                 'dibatalkan_oleh' => $pembatalan->user?->name ?? 'Tidak diketahui',
                 'waktu_pembatalan' => $pembatalan->created_at?->timezone('Asia/Jakarta')->format('d-m-Y H:i') ?? 'Tidak diketahui',
             ],
