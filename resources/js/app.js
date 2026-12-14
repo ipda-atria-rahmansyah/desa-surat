@@ -30,27 +30,80 @@ import Alpine from 'alpinejs';
 import './warga-search';
 import './arsip';
 
-const sidebarStorageKey = 'desa-surat.sidebar-collapsed';
+const sidebarStorageKey = 'desa-surat.sidebar-mini';
 
 document.addEventListener('DOMContentLoaded', () => {
-    const appMain = document.querySelector('.app-main');
+    const sidebar = document.getElementById('appSidebar');
     const sidebarToggle = document.querySelector('[data-app-sidebar-toggle]');
 
-    if (!appMain || !sidebarToggle) return;
+    if (!sidebar || !sidebarToggle) return;
 
-    const setSidebarState = (collapsed) => {
-        document.body.classList.toggle('app-sidebar-collapsed', collapsed);
-        sidebarToggle.setAttribute('aria-label', collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar');
-        sidebarToggle.querySelector('i')?.classList.toggle('bi-layout-sidebar-inset', collapsed);
-        sidebarToggle.querySelector('i')?.classList.toggle('bi-list', !collapsed);
+    const desktopQuery = window.matchMedia('(min-width: 992px)');
+    const tooltipElements = [...sidebar.querySelectorAll('[data-bs-toggle="tooltip"]')];
+    const tooltips = new Map();
+
+    /**
+     * Mengaktifkan atau menonaktifkan tooltip menu sesuai mode sidebar.
+     * Tooltip hanya diperlukan pada rail mini agar label menu tetap dapat ditemukan.
+     *
+     * @param {boolean} mini Menentukan apakah sidebar sedang dalam mode mini.
+     * @returns {void}
+     */
+    const updateTooltips = (mini) => {
+        tooltipElements.forEach((element) => {
+            const existing = tooltips.get(element);
+            if (existing) existing.dispose();
+            if (mini) tooltips.set(element, bootstrap.Tooltip.getOrCreateInstance(element, { trigger: 'hover focus' }));
+        });
     };
 
-    setSidebarState(localStorage.getItem(sidebarStorageKey) === 'true');
+    /**
+     * Menerapkan state sidebar desktop tanpa memengaruhi offcanvas mobile.
+     *
+     * @param {boolean} mini Mode rail ikon jika bernilai true.
+     * @param {boolean} initial Menonaktifkan transisi ketika state awal dibaca.
+     * @returns {void}
+     */
+    const setSidebarState = (mini, initial = false) => {
+        document.body.classList.toggle('app-sidebar-mini', mini && desktopQuery.matches);
+        document.body.classList.toggle('app-sidebar-state-initializing', initial);
+        sidebarToggle.setAttribute('aria-expanded', String(!mini || !desktopQuery.matches));
+        sidebarToggle.setAttribute('aria-label', mini ? 'Perlebar sidebar' : 'Perkecil sidebar');
+        updateTooltips(mini && desktopQuery.matches);
+    };
+
+    let savedMini = false;
+    try {
+        savedMini = localStorage.getItem(sidebarStorageKey) === 'true';
+    } catch {
+        savedMini = false;
+    }
+
+    setSidebarState(savedMini, true);
+    requestAnimationFrame(() => document.body.classList.remove('app-sidebar-state-initializing'));
+
     sidebarToggle.addEventListener('click', () => {
-        const collapsed = !document.body.classList.contains('app-sidebar-collapsed');
-        setSidebarState(collapsed);
-        localStorage.setItem(sidebarStorageKey, collapsed);
+        const mini = !document.body.classList.contains('app-sidebar-mini');
+        setSidebarState(mini);
+        try {
+            localStorage.setItem(sidebarStorageKey, String(mini));
+        } catch {
+            // State visual tetap berjalan meskipun storage diblokir browser.
+        }
     });
+
+    sidebar.querySelector('[data-bs-target="#settingsSubmenu"]')?.addEventListener('click', () => {
+        if (!desktopQuery.matches || !document.body.classList.contains('app-sidebar-mini')) return;
+        setSidebarState(false);
+        try {
+            localStorage.setItem(sidebarStorageKey, 'false');
+        } catch {
+            // Tidak mengganggu pembukaan submenu jika storage tidak tersedia.
+        }
+        bootstrap.Collapse.getOrCreateInstance(document.getElementById('settingsSubmenu')).show();
+    });
+
+    desktopQuery.addEventListener('change', () => setSidebarState(desktopQuery.matches ? savedMini : false));
 });
 
 document.addEventListener('DOMContentLoaded', () => {

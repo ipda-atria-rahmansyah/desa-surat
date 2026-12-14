@@ -25,52 +25,52 @@
     @endphp
     <div class="offcanvas-lg offcanvas-start app-sidebar d-flex flex-column p-3" tabindex="-1" id="appSidebar" aria-label="Navigasi utama">
         <div class="d-flex align-items-center gap-2 mb-4 flex-shrink-0">
-            <span class="app-brand-mark d-flex align-items-center justify-content-center"><i class="bi bi-buildings-fill"></i></span>
-            <div><div class="app-brand-title fw-bold">{{ config('app.name') }}</div><div class="app-brand-subtitle">Sistem Surat Menyurat</div></div>
+            <span class="app-brand-mark d-flex align-items-center justify-content-center" aria-label="{{ config('app.name') }}" data-bs-toggle="tooltip" data-bs-placement="right" title="{{ config('app.name') }}"><i class="bi bi-buildings-fill" aria-hidden="true"></i></span>
+            <div data-sidebar-brand-text><div class="app-brand-title fw-bold">{{ config('app.name') }}</div><div class="app-brand-subtitle">Sistem Surat Menyurat</div></div>
         </div>
         <nav class="app-sidebar-menu d-flex flex-column gap-1" aria-label="Menu aplikasi">
-            <div class="app-nav-group-label">UTAMA</div>
+            <div class="app-nav-group-label" data-sidebar-group-label>UTAMA</div>
             <x-sidebar-item :href="route('dashboard')" label="Dashboard" icon="bi-house-door-fill" :active="request()->routeIs('dashboard')" />
 
-            <div class="app-nav-group-label">DATA</div>
+            <div class="app-nav-group-label" data-sidebar-group-label>DATA</div>
             <x-sidebar-item :href="route('warga.index')" label="Data Warga" icon="bi-people-fill" :active="request()->routeIs('warga.*')" />
 
-            <div class="app-nav-group-label">PERSURATAN</div>
+            <div class="app-nav-group-label" data-sidebar-group-label>PERSURATAN</div>
             <x-sidebar-item :href="route('create-letter-step-1-to-3')" label="Buat Surat" icon="bi-pencil-square" :active="request()->routeIs('create-letter*')" />
             <x-sidebar-item :href="route('arsip.index')" label="Arsip Surat" icon="bi-archive-fill" :active="request()->routeIs('arsip.*')" />
             <x-sidebar-item :href="route('rekap.index')" label="Rekapitulasi Surat" icon="bi-bar-chart-fill" :active="request()->routeIs('rekap.*')" />
 
             @if ($isAdmin)
-                <div class="app-nav-group-label">ADMINISTRASI</div>
-                <button class="app-nav-link app-nav-toggle d-flex align-items-center gap-2 border-0 text-start w-100 {{ $settingsActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#settingsSubmenu" aria-expanded="{{ $settingsActive ? 'true' : 'false' }}" aria-controls="settingsSubmenu">
-                    <i class="bi bi-gear-fill"></i><span class="flex-grow-1">Pengaturan</span><i class="bi bi-chevron-down app-nav-chevron"></i>
+                <div class="app-nav-group-label" data-sidebar-group-label>ADMINISTRASI</div>
+                <button class="app-nav-link app-nav-toggle d-flex align-items-center gap-2 border-0 text-start w-100 {{ $settingsActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#settingsSubmenu" aria-expanded="{{ $settingsActive ? 'true' : 'false' }}" aria-controls="settingsSubmenu" aria-label="Pengaturan" data-sidebar-label="Pengaturan" data-bs-placement="right" title="Pengaturan">
+                    <i class="bi bi-gear-fill" aria-hidden="true"></i><span class="flex-grow-1" data-sidebar-text>Pengaturan</span><i class="bi bi-chevron-down app-nav-chevron" aria-hidden="true"></i>
                 </button>
                 <div class="collapse {{ $settingsActive ? 'show' : '' }} app-nav-submenu" id="settingsSubmenu">
                     <a class="app-nav-sublink d-flex align-items-center gap-2 text-decoration-none {{ request()->routeIs('settings.pengguna') ? 'active' : '' }}" href="{{ route('settings.pengguna') }}">
-                        <i class="bi bi-people"></i><span>Pengguna</span>
+                        <i class="bi bi-people" aria-hidden="true"></i><span data-sidebar-text>Pengguna</span>
                     </a>
                     <a class="app-nav-sublink d-flex align-items-center gap-2 text-decoration-none {{ request()->routeIs('settings.pejabat-penandatangan') ? 'active' : '' }}" href="{{ route('settings.pejabat-penandatangan') }}">
-                        <i class="bi bi-person-badge"></i><span>Pejabat Penandatangan</span>
+                        <i class="bi bi-person-badge" aria-hidden="true"></i><span data-sidebar-text>Pejabat Penandatangan</span>
                     </a>
                     <a class="app-nav-sublink d-flex align-items-center gap-2 text-decoration-none {{ request()->routeIs('settings.data-desa') ? 'active' : '' }}" href="{{ route('settings.data-desa') }}">
-                        <i class="bi bi-building"></i><span>Data Desa</span>
+                        <i class="bi bi-building" aria-hidden="true"></i><span data-sidebar-text>Data Desa</span>
                     </a>
                 </div>
             @endif
         </nav>
         <div class="app-sidebar-footer mt-auto pt-3 flex-shrink-0">
-            <div class="app-sidebar-user d-flex align-items-center gap-2 mb-2">
+                <div class="app-sidebar-user d-flex align-items-center gap-2 mb-2" data-bs-toggle="tooltip" data-bs-placement="right" title="{{ $userName }}">
                 <span class="app-sidebar-user-avatar rounded-circle d-flex align-items-center justify-content-center"><i class="bi bi-person-fill"></i></span>
-                <div class="min-width-0"><div class="app-sidebar-user-name text-truncate">{{ $userName }}</div><div class="app-sidebar-user-role">{{ $userRole }}</div></div>
+                <div class="min-width-0" data-sidebar-user-text><div class="app-sidebar-user-name text-truncate">{{ $userName }}</div><div class="app-sidebar-user-role">{{ $userRole }}</div></div>
             </div>
-            <form method="post" action="{{ route('logout') }}">@csrf<button type="submit" class="app-nav-link d-flex align-items-center gap-2 text-decoration-none border-0 bg-transparent w-100 text-start"><i class="bi bi-box-arrow-left"></i><span>Keluar</span></button></form>
+            <form method="post" action="{{ route('logout') }}">@csrf<button type="submit" class="app-nav-link d-flex align-items-center gap-2 text-decoration-none border-0 bg-transparent w-100 text-start" aria-label="Keluar" data-sidebar-label="Keluar" data-bs-toggle="tooltip" data-bs-placement="right" title="Keluar"><i class="bi bi-box-arrow-left" aria-hidden="true"></i><span data-sidebar-text>Keluar</span></button></form>
         </div>
     </div>
     <main class="app-main">
         <header class="app-topbar d-flex align-items-center justify-content-between px-3 px-md-4">
             <div class="d-flex align-items-center gap-3 min-width-0">
                 <button class="btn app-topbar-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Buka menu"><i class="bi bi-list"></i></button>
-                <button class="btn app-topbar-icon d-none d-lg-inline-flex" type="button" data-app-sidebar-toggle aria-label="Ciutkan sidebar"><i class="bi bi-list"></i></button>
+                <button class="btn app-topbar-icon d-none d-lg-inline-flex" type="button" data-app-sidebar-toggle aria-controls="appSidebar" aria-expanded="true" aria-label="Perkecil sidebar"><i class="bi bi-list" aria-hidden="true"></i></button>
                 <div class="app-topbar-heading min-width-0">
                     <div class="app-topbar-title text-truncate">{{ $pageMeta[0] }}</div>
                     <div class="app-topbar-breadcrumb d-none d-md-block text-truncate">{{ $pageMeta[1] }} / {{ $pageMeta[0] }}</div>
