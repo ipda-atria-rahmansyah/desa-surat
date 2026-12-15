@@ -38,7 +38,7 @@
                     <div>
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <label for="password" class="form-label small fw-semibold mb-0">Password</label>
-                            <a href="#" class="app-login-link small">Lupa password?</a>
+                            <!--<a href="#" class="app-login-link small">Lupa password?</a>-->
                         </div>
                         <div class="app-login-input input-group">
                             <span class="input-group-text"><i class="bi bi-lock"></i></span>

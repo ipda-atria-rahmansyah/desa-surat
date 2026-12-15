@@ -74,11 +74,11 @@
 
                         {{-- Grup Tombol Aksi di Bagian Bawah Kartu --}}
                         <div class="d-flex flex-column gap-2 mt-auto pt-2">
-                            <button type="button" class="btn btn-primary app-touch-target w-100" data-bs-toggle="modal"
+                            <!--<button type="button" class="btn btn-primary app-touch-target w-100" data-bs-toggle="modal"
                                 data-bs-target="#editWargaModal">
                                 <i class="bi bi-pencil-square me-1"></i>
                                 Ubah Data Warga
-                            </button>
+                            </button>-->
 
                             <a href="{{ route('create-letter-step-1-to-3') }}"
                                 class="btn btn-outline-primary app-touch-target w-100">

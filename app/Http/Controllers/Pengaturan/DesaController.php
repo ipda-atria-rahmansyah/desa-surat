@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Pengaturan\UpdateDesaRequest;
 use App\Models\ActivityLog;
 use App\Models\Desa;
-use App\Support\Activity\ActivityRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -145,7 +144,6 @@ class DesaController extends Controller
                     'id' => $desa->getKey(),
                 ];
             });
-            $activityRecorder->record('UPDATE', 'Pengaturan Desa', 'Data desa berhasil diperbarui.', $desa);
 
             if (
                 $newLogoPath !== null

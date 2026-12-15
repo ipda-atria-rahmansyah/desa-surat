@@ -15,7 +15,6 @@ use App\Models\Pejabat;
 use App\Models\Surat;
 use App\Models\User;
 use App\Models\Warga;
-use App\Support\Activity\ActivityRecorder;
 use App\Support\Rekap\RekapData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -277,7 +276,7 @@ class ModulePageController extends Controller
      * @param  StorePenggunaRequest  $request  Data pengguna yang tervalidasi.
      * @return RedirectResponse Kembali ke daftar pengguna dengan pesan sukses.
      */
-    public function simpanPengguna(StorePenggunaRequest $request, ActivityRecorder $activityRecorder): RedirectResponse
+    public function simpanPengguna(StorePenggunaRequest $request): RedirectResponse
     {
         DB::transaction(function () use ($request) {
             $user = User::create([

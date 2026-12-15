@@ -11,7 +11,6 @@ use App\Http\Requests\Warga\StoreWargaRequest;
 use App\Http\Requests\Warga\UpdateWargaRequest;
 use App\Models\Desa;
 use App\Models\Warga;
-use App\Support\Activity\ActivityRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -22,7 +21,7 @@ class WargaController extends Controller
         return view('warga.create');
     }
 
-    public function store(StoreWargaRequest $request, ActivityRecorder $activityRecorder): RedirectResponse
+    public function store(StoreWargaRequest $request): RedirectResponse
     {
         DB::transaction(function () use ($request) {
             $desa = Desa::query()->orderBy('id_desa')->firstOrFail();
