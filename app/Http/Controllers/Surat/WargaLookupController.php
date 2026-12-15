@@ -23,7 +23,7 @@ class WargaLookupController extends Controller
             ->where('is_active', true)
             ->first();
 
-        if (!$warga) {
+        if (! $warga) {
             return response()->json([
                 'message' => 'Data warga aktif tidak ditemukan.',
             ], 404);

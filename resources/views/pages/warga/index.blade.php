@@ -14,11 +14,11 @@
                 <span>Import Excel</span>
             </a>
 
-            <a href="{{ route('warga.export', request()->query()) }}"
-            class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 py-2">
+            <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 py-2"
+                data-bs-toggle="modal" data-bs-target="#wargaExportModal">
                 <i class="bi bi-download"></i>
                 <span>Export Excel</span>
-            </a>
+            </button>
 
             <a href="{{ route('warga.create') }}"
             class="btn btn-sm app-warga-add-button d-inline-flex align-items-center justify-content-center gap-2 py-2">
@@ -77,6 +77,54 @@
 
     <div class="card app-card app-warga-card" data-warga-results aria-live="polite">
         @include('pages.warga.partials.results')
+    </div>
+</div>
+
+<div class="modal fade" id="wargaExportModal" tabindex="-1" aria-labelledby="wargaExportModalLabel" aria-hidden="true"
+    data-warga-export data-count-url="{{ route('warga.export.count') }}" data-export-url="{{ route('warga.export') }}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="wargaExportModalLabel">Filter Export Data</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <form method="GET" action="{{ route('warga.export') }}" data-warga-export-form novalidate>
+                <div class="modal-body">
+                    <div class="alert alert-danger d-none" role="alert" data-warga-export-error></div>
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6 fw-semibold">Status data</legend>
+                        <div class="row row-cols-3 g-2">
+                            <div class="col"><input class="btn-check" type="radio" name="status" id="export-status-semua" value="" checked data-warga-export-status><label class="btn btn-outline-secondary w-100" for="export-status-semua">Semua</label></div>
+                            <div class="col"><input class="btn-check" type="radio" name="status" id="export-status-aktif" value="aktif" data-warga-export-status><label class="btn btn-outline-success w-100" for="export-status-aktif">Aktif</label></div>
+                            <div class="col"><input class="btn-check" type="radio" name="status" id="export-status-nonaktif" value="nonaktif" data-warga-export-status><label class="btn btn-outline-danger w-100" for="export-status-nonaktif">Tidak Aktif</label></div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6 fw-semibold">Tanggal Periode</legend>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-period="all">Semua Periode</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-period="7days">7 Hari Terakhir</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-period="month">Bulan ini</button>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6"><label class="form-label" for="export-tanggal-mulai">Dari Tanggal</label><input class="form-control" type="date" id="export-tanggal-mulai" name="tanggal_mulai" value="{{ old('tanggal_mulai') }}" data-warga-export-start><div class="invalid-feedback" data-warga-export-start-error></div></div>
+                            <div class="col-md-6"><label class="form-label" for="export-tanggal-selesai">Sampai Tanggal</label><input class="form-control" type="date" id="export-tanggal-selesai" name="tanggal_selesai" value="{{ old('tanggal_selesai') }}" data-warga-export-end><div class="invalid-feedback" data-warga-export-end-error></div></div>
+                        </div>
+                    </fieldset>
+                    <div class="alert alert-info d-flex align-items-center gap-2 mb-0" role="status">
+                        <i class="bi bi-list-ul" aria-hidden="true"></i>
+                        <span>Estimasi data siap di export: <strong data-warga-export-count>Memuat...</strong> baris</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary" data-warga-export-submit>
+                        <span data-warga-export-submit-label>Simpan Data</span>
+                        <span class="spinner-border spinner-border-sm d-none" aria-hidden="true" data-warga-export-spinner></span>
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 @endsection

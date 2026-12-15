@@ -1,20 +1,20 @@
-﻿<?php
+<?php
 
 $source = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_alamat_preview_3baris_ttdfix.docx';
 
 $output = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_alamat_preview_3baris_ttd_3baris.docx';
 
-if (!copy($source, $output)) {
-    die("Gagal membuat salinan pengujian\n");
+if (! copy($source, $output)) {
+    exit("Gagal membuat salinan pengujian\n");
 }
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($output) !== true) {
-    die("Gagal membuka DOCX\n");
+    exit("Gagal membuka DOCX\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -39,10 +39,10 @@ foreach ($xpath->query('./w:p', $signatureCell) as $paragraph) {
     }
 }
 
-echo "Jumlah paragraf kosong awal: " . count($emptyParagraphs) . "\n";
+echo 'Jumlah paragraf kosong awal: '.count($emptyParagraphs)."\n";
 
 if (count($emptyParagraphs) !== 4) {
-    die("Jumlah paragraf kosong tidak sesuai. Tidak ada perubahan.\n");
+    exit("Jumlah paragraf kosong tidak sesuai. Tidak ada perubahan.\n");
 }
 
 // Hapus satu paragraf kosong, sisakan tiga.
@@ -53,4 +53,3 @@ $zip->close();
 
 echo "Berhasil menyisakan 3 paragraf kosong.\n";
 echo "File: $output\n";
-

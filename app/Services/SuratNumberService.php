@@ -19,7 +19,7 @@ class SuratNumberService
         int $tahun,
         int $bulan
     ): array {
-        if (!DB::transactionLevel()) {
+        if (! DB::transactionLevel()) {
             throw new RuntimeException(
                 'Penomoran surat harus dijalankan dalam transaksi database.'
             );
@@ -66,7 +66,7 @@ class SuratNumberService
             12 => 'XII',
         ];
 
-        if (!isset($bulanRomawi[$bulan])) {
+        if (! isset($bulanRomawi[$bulan])) {
             throw new RuntimeException('Bulan surat tidak valid.');
         }
 

@@ -13,7 +13,7 @@
                 <p class="app-description mb-0">Ringkasan dan laporan data surat yang telah dibuat.</p>
             </div>
             {{-- jangan di hapus dulu  --}}
-            {{-- <form class="app-rekap-top-filter d-flex flex-column flex-sm-row gap-2" method="get"
+            <form class="app-rekap-top-filter d-flex flex-column flex-sm-row gap-2" method="get"
                 action="{{ route('rekap.index') }}" novalidate>
                 <input type="hidden" name="kategori" value="{{ request('kategori') }}">
                 <input type="hidden" name="periode" value="{{ request('periode', 'semua') }}">
@@ -33,7 +33,7 @@
                         class="bi bi-arrow-counterclockwise"></i></a>
                 <button class="btn btn-primary w-100 app-rekap-filter" type="submit"><i class="bi bi-funnel-fill me-1"
                         aria-hidden="true"></i>Filter</button>
-            </form> --}}
+            </form>
         </div>
         @if ($errors->any())
             <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>

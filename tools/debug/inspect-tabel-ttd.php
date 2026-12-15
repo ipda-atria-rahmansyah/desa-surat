@@ -1,11 +1,11 @@
-﻿<?php
+<?php
 
 $file = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_alamat_preview_3baris.docx';
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 $zip->open($file);
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
 $xpath = new DOMXPath($dom);
@@ -15,8 +15,8 @@ $tables = $xpath->query('//w:tbl');
 
 $table = $tables->item(1);
 
-if (!$table) {
-    die("Tabel tanda tangan tidak ditemukan\n");
+if (! $table) {
+    exit("Tabel tanda tangan tidak ditemukan\n");
 }
 
 foreach ($xpath->query('./w:tr', $table) as $rowIndex => $row) {
@@ -25,7 +25,7 @@ foreach ($xpath->query('./w:tr', $table) as $rowIndex => $row) {
     $properties = $xpath->query('./w:trPr', $row)->item(0);
 
     if ($properties) {
-        echo "PROPERTI: " . $dom->saveXML($properties) . "\n";
+        echo 'PROPERTI: '.$dom->saveXML($properties)."\n";
     } else {
         echo "PROPERTI: tidak ada\n";
     }
@@ -44,4 +44,3 @@ foreach ($xpath->query('./w:tr', $table) as $rowIndex => $row) {
 }
 
 $zip->close();
-

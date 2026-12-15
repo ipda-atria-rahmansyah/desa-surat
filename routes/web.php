@@ -3,9 +3,9 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Pages\ModulePageController;
-use App\Http\Controllers\Rekap\RekapExportController;
 use App\Http\Controllers\Pengaturan\DesaController;
 use App\Http\Controllers\Pengaturan\PejabatController;
+use App\Http\Controllers\Rekap\RekapExportController;
 use App\Http\Controllers\Surat\SuratController;
 use App\Http\Controllers\Surat\WargaLookupController;
 use App\Http\Controllers\Warga\WargaController;
@@ -84,6 +84,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/data-warga/{warga}/toggle-status', [WargaController::class, 'toggleStatus'])
         ->whereNumber('warga')
         ->name('warga.toggle-status');
+    Route::get('/data-warga/export/count', [WargaController::class, 'exportCount'])
+        ->name('warga.export.count');
     Route::get('/data-warga/export', [WargaController::class, 'export'])
         ->name('warga.export');
     Route::get('/arsip-surat', [ModulePageController::class, 'arsip'])->name('arsip.index');

@@ -1,14 +1,14 @@
-﻿<?php
+<?php
 
 $file = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_working.docx';
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($file) !== true) {
     exit("Gagal membuka DOCX.\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 $zip->close();
@@ -36,8 +36,7 @@ foreach ($paragraphs as $index => $paragraph) {
                 $value .= $node->nodeValue;
             }
 
-            echo "RUN $runIndex: [" . $value . "]\n";
+            echo "RUN $runIndex: [".$value."]\n";
         }
     }
 }
-

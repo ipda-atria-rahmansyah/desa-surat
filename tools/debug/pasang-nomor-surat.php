@@ -1,20 +1,22 @@
-﻿<?php
+<?php
+
+use PhpOffice\PhpWord\TemplateProcessor;
 
 $file = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_working.docx';
 
 $backup = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_before_nomor.docx';
 
-if (!copy($file, $backup)) {
+if (! copy($file, $backup)) {
     exit("Gagal membuat checkpoint.\n");
 }
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($file) !== true) {
     exit("Gagal membuka DOCX.\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -56,7 +58,7 @@ for ($i = 3; $i <= 4; $i++) {
     }
 }
 
-if (!$zip->addFromString('word/document.xml', $dom->saveXML())) {
+if (! $zip->addFromString('word/document.xml', $dom->saveXML())) {
     $zip->close();
     exit("Gagal menyimpan XML.\n");
 }
@@ -65,10 +67,9 @@ $zip->close();
 
 require 'vendor/autoload.php';
 
-$template = new \PhpOffice\PhpWord\TemplateProcessor($file);
+$template = new TemplateProcessor($file);
 
 echo "Placeholder terdeteksi:\n";
 print_r($template->getVariables());
 
 echo "\nCheckpoint: $backup\n";
-

@@ -1,16 +1,18 @@
-﻿<?php
+<?php
+
+use PhpOffice\PhpWord\TemplateProcessor;
 
 require 'vendor/autoload.php';
 
 $file = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_alamat_test.docx';
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($file) !== true) {
-    die("Gagal membuka DOCX\n");
+    exit("Gagal membuka DOCX\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->formatOutput = false;
 $dom->loadXML($zip->getFromName('word/document.xml'));
@@ -23,8 +25,8 @@ $paragraphs = $xpath->query('//w:p');
 $alamatParagraph = $paragraphs->item(18);
 $lanjutanParagraph = $paragraphs->item(19);
 
-if (!$alamatParagraph || !$lanjutanParagraph) {
-    die("Paragraf alamat tidak ditemukan\n");
+if (! $alamatParagraph || ! $lanjutanParagraph) {
+    exit("Paragraf alamat tidak ditemukan\n");
 }
 
 // Pertahankan label Alamat dan tab aslinya.
@@ -36,6 +38,7 @@ $foundTab = false;
 foreach ($runs as $run) {
     if ($xpath->query('./w:tab', $run)->length > 0) {
         $foundTab = true;
+
         continue;
     }
 
@@ -44,8 +47,8 @@ foreach ($runs as $run) {
     }
 }
 
-if (!$foundTab) {
-    die("Tab setelah label Alamat tidak ditemukan\n");
+if (! $foundTab) {
+    exit("Tab setelah label Alamat tidak ditemukan\n");
 }
 
 // Tambahkan placeholder dengan format run yang sama.
@@ -113,7 +116,7 @@ $pPr = $xpath->query('./w:pPr', $alamatParagraph)->item(0);
 
 $indent = $xpath->query('./w:ind', $pPr)->item(0);
 
-if (!$indent) {
+if (! $indent) {
     $indent = $dom->createElementNS(
         'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
         'w:ind'
@@ -142,8 +145,7 @@ $zip->close();
 
 echo "Placeholder alamat berhasil dipasang.\n";
 
-$processor = new \PhpOffice\PhpWord\TemplateProcessor($file);
+$processor = new TemplateProcessor($file);
 
 echo "Variabel template:\n";
 print_r($processor->getVariables());
-

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 require 'vendor/autoload.php';
 
@@ -8,19 +8,20 @@ $files = [
 ];
 
 foreach ($files as $file) {
-    echo PHP_EOL . "========================================" . PHP_EOL;
-    echo "FILE: " . basename($file) . PHP_EOL;
-    echo "========================================" . PHP_EOL;
+    echo PHP_EOL.'========================================'.PHP_EOL;
+    echo 'FILE: '.basename($file).PHP_EOL;
+    echo '========================================'.PHP_EOL;
 
-    $zip = new ZipArchive();
+    $zip = new ZipArchive;
 
     if ($zip->open($file) !== true) {
-        echo "Gagal membuka file." . PHP_EOL;
+        echo 'Gagal membuka file.'.PHP_EOL;
+
         continue;
     }
 
     $xml = $zip->getFromName('word/document.xml');
-    $dom = new DOMDocument();
+    $dom = new DOMDocument;
     $dom->loadXML($xml);
 
     $xpath = new DOMXPath($dom);
@@ -39,7 +40,7 @@ foreach ($files as $file) {
         $line = implode('', $texts);
 
         if (trim($line) !== '') {
-            echo $line . PHP_EOL;
+            echo $line.PHP_EOL;
         }
     }
 

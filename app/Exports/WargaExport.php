@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Warga;
+use App\Support\Warga\WargaFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -14,35 +15,18 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class WargaExport implements FromQuery, WithHeadings, WithMapping, WithColumnFormatting, WithStyles, ShouldAutoSize
+class WargaExport implements FromQuery, ShouldAutoSize, WithColumnFormatting, WithHeadings, WithMapping, WithStyles
 {
     public function __construct(
-        private readonly ?string $term = null,
-        private readonly ?string $status = null,
+        private readonly array $filters = [],
     ) {}
 
     public function query(): Builder
     {
-        $query = Warga::query()->orderBy('id_warga');
-
-        if ($this->status !== null && $this->status !== '') {
-            $query->where('is_active', $this->status === 'aktif');
-        }
-
-        if ($this->term !== null && $this->term !== '') {
-            $escaped = addcslashes($this->term, '%_\\');
-
-            if (ctype_digit($this->term)) {
-                $query->where('nik', 'like', "%{$escaped}%");
-            } else {
-                $query->where(function ($query) use ($escaped) {
-                    $query->where('nama_lengkap', 'like', "%{$escaped}%")
-                        ->orWhere('alamat', 'like', "%{$escaped}%");
-                });
-            }
-        }
-
-        return $query;
+        return WargaFilter::applyExport(
+            Warga::query()->orderBy('id_warga'),
+            $this->filters,
+        );
     }
 
     public function headings(): array

@@ -1,11 +1,11 @@
-﻿<?php
+<?php
 
 $file = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_alamat_preview_3baris_ttdfix.docx';
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 $zip->open($file);
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -49,4 +49,3 @@ foreach ($xpath->query('./w:tc', $row) as $cellIndex => $cell) {
 }
 
 $zip->close();
-

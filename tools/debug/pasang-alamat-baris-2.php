@@ -1,14 +1,16 @@
-﻿<?php
+<?php
+
+use PhpOffice\PhpWord\TemplateProcessor;
 
 $file = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_working.docx';
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($file) !== true) {
     exit("Gagal membuka DOCX.\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -27,7 +29,7 @@ if ($runs->length !== 8) {
 
 $firstText = $xpath->query('.//w:t', $runs->item(0));
 
-if (!$firstText->length || trim($firstText->item(0)->nodeValue) !== '') {
+if (! $firstText->length || trim($firstText->item(0)->nodeValue) !== '') {
     $zip->close();
     exit("Struktur paragraf tidak sesuai. Perubahan dibatalkan.\n");
 }
@@ -47,8 +49,7 @@ $zip->close();
 
 require 'vendor/autoload.php';
 
-$template = new \PhpOffice\PhpWord\TemplateProcessor($file);
+$template = new TemplateProcessor($file);
 
 echo "Placeholder terdeteksi:\n";
 print_r($template->getVariables());
-

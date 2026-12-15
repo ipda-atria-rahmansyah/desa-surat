@@ -1,13 +1,13 @@
-﻿<?php
+<?php
 
 $file = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_working.docx';
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 $zip->open($file);
 
 $xml = $zip->getFromName('word/document.xml');
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->loadXML($xml);
 
 $xpath = new DOMXPath($dom);
@@ -38,4 +38,3 @@ foreach ($paragraphs as $paragraph) {
 }
 
 $zip->close();
-

@@ -1,19 +1,21 @@
-﻿<?php
+<?php
+
+use PhpOffice\PhpWord\TemplateProcessor;
 
 $file = 'storage/app/templates/surat/domisili/domisili_kepala_desa_working.docx';
 $backup = 'storage/app/templates/surat/domisili/domisili_kepala_desa_before_repair.docx';
 
-if (!copy($file, $backup)) {
+if (! copy($file, $backup)) {
     exit("Gagal membuat checkpoint.\n");
 }
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($file) !== true) {
     exit("Gagal membuka DOCX.\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -45,7 +47,7 @@ function setRunValue($xpath, $paragraph, $index, $value)
     $nodes = $xpath->query('.//w:t', $runs->item($index));
 
     if ($nodes->length < 1) {
-        throw new Exception("Run tidak memiliki elemen teks.");
+        throw new Exception('Run tidak memiliki elemen teks.');
     }
 
     $nodes->item(0)->nodeValue = $value;
@@ -71,7 +73,7 @@ $checks = [
 foreach ($checks as $paragraphIndex => $expected) {
     $paragraph = $paragraphs->item($paragraphIndex);
 
-    if (!$paragraph || getRunValues($xpath, $paragraph) !== $expected) {
+    if (! $paragraph || getRunValues($xpath, $paragraph) !== $expected) {
         $zip->close();
         exit("Pemeriksaan gagal pada paragraf index $paragraphIndex. File tidak diubah.\n");
     }
@@ -117,21 +119,20 @@ setRunValue($xpath, $paragraphs->item(31), 1, ', ${tanggal_surat}');
 setRunValue($xpath, $paragraphs->item(38), 0, '${nama_pejabat}');
 setRunValue($xpath, $paragraphs->item(38), 1, '');
 
-if (!$zip->addFromString('word/document.xml', $dom->saveXML())) {
+if (! $zip->addFromString('word/document.xml', $dom->saveXML())) {
     $zip->close();
     exit("Gagal menulis XML.\n");
 }
 
-if (!$zip->close()) {
+if (! $zip->close()) {
     exit("Gagal menyimpan DOCX.\n");
 }
 
 require 'vendor/autoload.php';
 
-$template = new \PhpOffice\PhpWord\TemplateProcessor($file);
+$template = new TemplateProcessor($file);
 
 echo "BERHASIL. Placeholder terdeteksi:\n";
 print_r($template->getVariables());
 
 echo "\nCheckpoint: $backup\n";
-

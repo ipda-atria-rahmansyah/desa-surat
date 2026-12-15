@@ -2,18 +2,21 @@
 
 namespace App\Http\Controllers\Warga;
 
-use App\Models\ActivityLog;
-use Illuminate\Support\Facades\DB;
 use App\Exports\WargaExport;
-use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Warga\ExportWargaRequest;
 use App\Http\Requests\Warga\StoreWargaRequest;
 use App\Http\Requests\Warga\UpdateWargaRequest;
+use App\Models\ActivityLog;
 use App\Models\Desa;
 use App\Models\Warga;
-use App\Support\Activity\ActivityRecorder;
+use App\Support\Warga\WargaFilter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class WargaController extends Controller
 {
@@ -22,7 +25,7 @@ class WargaController extends Controller
         return view('warga.create');
     }
 
-    public function store(StoreWargaRequest $request, ActivityRecorder $activityRecorder): RedirectResponse
+    public function store(StoreWargaRequest $request): RedirectResponse
     {
         DB::transaction(function () use ($request) {
             $desa = Desa::query()->orderBy('id_desa')->firstOrFail();
@@ -37,7 +40,7 @@ class WargaController extends Controller
                 'user_id' => $request->user()->getAuthIdentifier(),
                 'activity' => 'CREATE',
                 'module' => 'warga',
-                'description' => 'Menambahkan data warga: ' . $warga->nama_lengkap,
+                'description' => 'Menambahkan data warga: '.$warga->nama_lengkap,
                 'record_id' => $warga->getKey(),
                 'old_values' => null,
                 'new_values' => $warga->only([
@@ -82,7 +85,7 @@ class WargaController extends Controller
                 'user_id' => $request->user()->getAuthIdentifier(),
                 'activity' => 'UPDATE',
                 'module' => 'warga',
-                'description' => 'Memperbarui data warga: ' . $warga->nama_lengkap,
+                'description' => 'Memperbarui data warga: '.$warga->nama_lengkap,
                 'record_id' => $warga->getKey(),
                 'old_values' => $oldValues,
                 'new_values' => $warga->only([
@@ -100,7 +103,7 @@ class WargaController extends Controller
     {
         DB::transaction(function () use ($warga) {
             $oldStatus = $warga->is_active;
-            $newStatus = !$oldStatus;
+            $newStatus = ! $oldStatus;
 
             $warga->update([
                 'is_active' => $newStatus,
@@ -112,8 +115,8 @@ class WargaController extends Controller
                 'activity' => 'UPDATE',
                 'module' => 'warga',
                 'description' => $newStatus
-                    ? 'Mengaktifkan data warga: ' . $warga->nama_lengkap
-                    : 'Menonaktifkan data warga: ' . $warga->nama_lengkap,
+                    ? 'Mengaktifkan data warga: '.$warga->nama_lengkap
+                    : 'Menonaktifkan data warga: '.$warga->nama_lengkap,
                 'record_id' => $warga->getKey(),
                 'old_values' => [
                     'is_active' => $oldStatus,
@@ -133,18 +136,33 @@ class WargaController extends Controller
             );
     }
 
-    public function export(): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    /**
+     * Mengunduh semua kolom data warga sesuai filter modal dan mencatat export.
+     *
+     * @param  ExportWargaRequest  $request  Filter periode/status tervalidasi.
+     * @return BinaryFileResponse File XLSX hasil export.
+     */
+    public function export(ExportWargaRequest $request): BinaryFileResponse
     {
-        $term = trim((string) request('q', ''));
-        $status = request('status');
+        $filters = $request->validated();
+        $count = WargaFilter::applyExport(Warga::query(), $filters)->count();
 
-        if (!in_array($status, ['', 'aktif', 'nonaktif'], true)) {
-            $status = '';
-        }
 
         return Excel::download(
-            new WargaExport($term, $status),
-            'Data_Warga_' . now()->format('Ymd_His') . '.xlsx'
+            new WargaExport($filters),
+            'Data_Warga_'.now()->format('Ymd_His').'.xlsx'
         );
+    }
+
+    /**
+     * Mengembalikan jumlah warga sesuai filter modal tanpa membuka data warga.
+     *
+     * @param  ExportWargaRequest  $request  Filter periode dan status tervalidasi.
+     */
+    public function exportCount(ExportWargaRequest $request): JsonResponse
+    {
+        return response()->json([
+            'count' => WargaFilter::applyExport(Warga::query(), $request->validated())->count(),
+        ]);
     }
 }

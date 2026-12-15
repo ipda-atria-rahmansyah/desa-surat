@@ -1,4 +1,6 @@
-﻿<?php
+<?php
+
+use PhpOffice\PhpWord\TemplateProcessor;
 
 require 'vendor/autoload.php';
 
@@ -7,8 +9,8 @@ $folder = 'storage/app/templates/surat/domisili/';
 $tests = [
     [
         'nama' => 'AN KEPALA DESA',
-        'file' => $folder . 'domisili_atas_nama_kepala_desa_working.docx',
-        'output' => $folder . 'uji_domisili_an.docx',
+        'file' => $folder.'domisili_atas_nama_kepala_desa_working.docx',
+        'output' => $folder.'uji_domisili_an.docx',
         'expected' => [
             'nomor_surat', 'nik', 'nama', 'tempat_lahir',
             'tanggal_lahir', 'jenis_kelamin', 'status_perkawinan',
@@ -34,8 +36,8 @@ $tests = [
     ],
     [
         'nama' => 'KEPALA DESA',
-        'file' => $folder . 'domisili_kepala_desa_working.docx',
-        'output' => $folder . 'uji_domisili_kades.docx',
+        'file' => $folder.'domisili_kepala_desa_working.docx',
+        'output' => $folder.'uji_domisili_kades.docx',
         'expected' => [
             'nomor_surat', 'nik', 'nama', 'tempat_lahir',
             'tanggal_lahir', 'jenis_kelamin', 'status_perkawinan',
@@ -62,12 +64,13 @@ $tests = [
 foreach ($tests as $test) {
     echo "\n========== {$test['nama']} ==========\n";
 
-    if (!file_exists($test['file'])) {
+    if (! file_exists($test['file'])) {
         echo "GAGAL: File template tidak ditemukan.\n";
+
         continue;
     }
 
-    $template = new \PhpOffice\PhpWord\TemplateProcessor($test['file']);
+    $template = new TemplateProcessor($test['file']);
 
     $actual = $template->getVariables();
     $expected = $test['expected'];
@@ -78,6 +81,7 @@ foreach ($tests as $test) {
     if ($actual !== $expected) {
         echo "GAGAL: Daftar placeholder tidak sesuai.\n";
         print_r($actual);
+
         continue;
     }
 
@@ -87,25 +91,26 @@ foreach ($tests as $test) {
 
     $template->saveAs($test['output']);
 
-    if (!file_exists($test['output'])) {
+    if (! file_exists($test['output'])) {
         echo "GAGAL: Dokumen hasil uji tidak terbentuk.\n";
+
         continue;
     }
 
-    $check = new \PhpOffice\PhpWord\TemplateProcessor($test['output']);
+    $check = new TemplateProcessor($test['output']);
     $remaining = $check->getVariables();
 
-    $zip = new ZipArchive();
+    $zip = new ZipArchive;
     $validZip = $zip->open($test['output'], ZipArchive::CHECKCONS) === true;
 
     if ($validZip) {
         $zip->close();
     }
 
-    echo "Placeholder awal: " . count($actual) . "\n";
-    echo "Placeholder tersisa: " . count($remaining) . "\n";
-    echo "Ukuran file: " . filesize($test['output']) . " bytes\n";
-    echo "Validasi ZIP: " . ($validZip ? 'OK' : 'GAGAL') . "\n";
+    echo 'Placeholder awal: '.count($actual)."\n";
+    echo 'Placeholder tersisa: '.count($remaining)."\n";
+    echo 'Ukuran file: '.filesize($test['output'])." bytes\n";
+    echo 'Validasi ZIP: '.($validZip ? 'OK' : 'GAGAL')."\n";
 
     if (empty($remaining) && $validZip) {
         echo "HASIL: LULUS\n";
@@ -115,4 +120,3 @@ foreach ($tests as $test) {
         print_r($remaining);
     }
 }
-
