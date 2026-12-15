@@ -143,7 +143,6 @@ class DesaController extends Controller
                     'id' => $desa->getKey(),
                 ];
             });
-            $activityRecorder->record('UPDATE', 'Pengaturan Desa', 'Data desa berhasil diperbarui.', $desa);
 
             if (
                 $newLogoPath !== null

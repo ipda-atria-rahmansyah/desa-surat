@@ -10,7 +10,6 @@ use App\Http\Requests\Warga\UpdateWargaRequest;
 use App\Models\ActivityLog;
 use App\Models\Desa;
 use App\Models\Warga;
-use App\Support\Activity\ActivityRecorder;
 use App\Support\Warga\WargaFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +25,7 @@ class WargaController extends Controller
         return view('warga.create');
     }
 
-    public function store(StoreWargaRequest $request, ActivityRecorder $activityRecorder): RedirectResponse
+    public function store(StoreWargaRequest $request): RedirectResponse
     {
         DB::transaction(function () use ($request) {
             $desa = Desa::query()->orderBy('id_desa')->firstOrFail();
@@ -141,18 +140,13 @@ class WargaController extends Controller
      * Mengunduh semua kolom data warga sesuai filter modal dan mencatat export.
      *
      * @param  ExportWargaRequest  $request  Filter periode/status tervalidasi.
-     * @param  ActivityRecorder  $activityRecorder  Pencatat audit aktivitas.
      * @return BinaryFileResponse File XLSX hasil export.
      */
-    public function export(ExportWargaRequest $request, ActivityRecorder $activityRecorder): BinaryFileResponse
+    public function export(ExportWargaRequest $request): BinaryFileResponse
     {
         $filters = $request->validated();
         $count = WargaFilter::applyExport(Warga::query(), $filters)->count();
-        $activityRecorder->record(
-            'EXPORT',
-            'warga',
-            'Mengekspor data warga ('.$count.' data; filter periode dan status diterapkan).',
-        );
+
 
         return Excel::download(
             new WargaExport($filters),

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Support\Activity\ActivityRecorder;
+use App\Models\ActivityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -20,7 +20,7 @@ class AuthController extends Controller
         return view('pages.auth.login');
     }
 
-    public function login(LoginRequest $request, ActivityRecorder $activityRecorder): RedirectResponse
+    public function login(LoginRequest $request): RedirectResponse
     {
         $credentials = [...$request->validated(), 'is_active' => true];
 
@@ -31,14 +31,26 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
-        $activityRecorder->record('LOGIN', 'Auth', 'Pengguna berhasil masuk ke aplikasi.');
+
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'activity' => 'LOGIN',
+            'module' => 'Auth',
+            'description' => 'Pengguna berhasil masuk ke aplikasi.',
+        ]);
 
         return redirect()->intended(route('dashboard'));
     }
 
-    public function logout(ActivityRecorder $activityRecorder): RedirectResponse
+    public function logout(): RedirectResponse
     {
-        $activityRecorder->record('LOGOUT', 'Auth', 'Pengguna keluar dari aplikasi.');
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'activity' => 'LOGOUT',
+            'module' => 'Auth',
+            'description' => 'Pengguna keluar dari aplikasi.',
+        ]);
+
         Auth::logout();
 
         request()->session()->invalidate();
