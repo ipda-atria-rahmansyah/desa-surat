@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pengaturan;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pengaturan\StorePejabatRequest;
+use App\Http\Requests\Pengaturan\TogglePejabatStatusRequest;
 use App\Http\Requests\Pengaturan\UpdatePejabatRequest;
 use App\Models\ActivityLog;
 use App\Models\Pejabat;
@@ -112,6 +113,55 @@ class PejabatController extends Controller
 
         return to_route('settings.pejabat-penandatangan')
             ->with('success', 'Data pejabat berhasil diperbarui.');
+    }
+
+    /**
+     * Membalik status aktif pejabat penandatangan secara aman.
+     *
+     * Banyak pejabat aktif diperbolehkan sesuai keputusan bisnis. Lock baris
+     * target mencegah dua request bersamaan membaca status lama yang sama.
+     *
+     * @param  TogglePejabatStatusRequest  $request  Request Admin tervalidasi.
+     * @param  Pejabat  $pejabat  Pejabat yang statusnya akan dibalik.
+     * @return RedirectResponse Kembali ke daftar pejabat dengan pesan hasil aksi.
+     */
+    public function toggleStatus(
+        TogglePejabatStatusRequest $request,
+        Pejabat $pejabat
+    ): RedirectResponse {
+        $newStatus = DB::transaction(function () use ($pejabat, $request): bool {
+            $target = Pejabat::query()
+                ->whereKey($pejabat->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $oldStatus = $target->status_aktif;
+            $newStatus = ! $oldStatus;
+
+            $target->update([
+                'status_aktif' => $newStatus,
+            ]);
+
+            ActivityLog::create([
+                'user_id' => $request->user()->getAuthIdentifier(),
+                'activity' => 'UPDATE',
+                'module' => 'pejabat',
+                'description' => ($newStatus ? 'Mengaktifkan' : 'Menonaktifkan')
+                    .' pejabat penandatangan: '.$target->nama_pejabat,
+                'record_id' => $target->getKey(),
+                'old_values' => [
+                    'status_aktif' => $oldStatus,
+                ],
+                'new_values' => [
+                    'status_aktif' => $newStatus,
+                ],
+            ]);
+
+            return $newStatus;
+        });
+
+        return to_route('settings.pejabat-penandatangan')
+            ->with('success', 'Status pejabat berhasil '.($newStatus ? 'diaktifkan.' : 'dinonaktifkan.'));
     }
 
     /**

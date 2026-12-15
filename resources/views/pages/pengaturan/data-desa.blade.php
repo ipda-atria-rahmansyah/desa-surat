@@ -9,22 +9,9 @@
 
 @section('content')
 <div id="data-desa">
-    @if (session('success'))
-        <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
-            <i class="bi bi-check-circle-fill flex-shrink-0"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
-    @if (session('error'))
-        <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
-            <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
-            <span>{{ session('error') }}</span>
-        </div>
-    @endif
 
     <div class="app-data-desa-page-heading d-flex align-items-center justify-content-between gap-3 mb-4">
-       
+
         <div>
             <h1 class="app-page-title fw-bold mb-1">Data Desa</h1>
             <p class="app-description mb-0">Informasi detail desa yang terdaftar dalam sistem.</p>

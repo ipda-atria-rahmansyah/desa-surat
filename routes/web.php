@@ -108,6 +108,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/pejabat-penandatangan/{pejabat}/edit', [PejabatController::class, 'edit'])->name('pejabat-penandatangan.edit');
         Route::put('/pejabat-penandatangan/{pejabat}', [PejabatController::class, 'update'])->name('pejabat-penandatangan.update');
+        Route::post('/pejabat-penandatangan/{pejabat}/toggle-status', [PejabatController::class, 'toggleStatus'])->name('pejabat-penandatangan.toggle-status');
         Route::delete('/pejabat-penandatangan/{pejabat}', [PejabatController::class, 'destroy'])->name('pejabat-penandatangan.destroy');
         Route::get('/data-desa', [DesaController::class, 'show'])->name('data-desa');
         Route::patch('/data-desa', [DesaController::class, 'update'])->name('data-desa.update');

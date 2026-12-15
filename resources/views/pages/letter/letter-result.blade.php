@@ -13,28 +13,6 @@
     {{-- Stepper --}}
     <x-letter-stepper :current="5" />
 
-    {{-- Alert Notifikasi --}}
-    @if (session('success'))
-        <div class="alert alert-success" role="alert">
-            <i class="bi bi-check-circle me-2"></i>
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if (session('warning'))
-        <div class="alert alert-warning" role="alert">
-            <i class="bi bi-exclamation-triangle me-2"></i>
-            {{ session('warning') }}
-        </div>
-    @endif
-
-    @if (session('error'))
-        <div class="alert alert-danger" role="alert">
-            <i class="bi bi-exclamation-circle me-2"></i>
-            {{ session('error') }}
-        </div>
-    @endif
-
     {{-- Konten Utama (Tanpa Card Putih Besar agar Menyatu seperti Desain) --}}
     <div class="d-flex flex-column align-items-center text-center pt-3 pb-5">
 

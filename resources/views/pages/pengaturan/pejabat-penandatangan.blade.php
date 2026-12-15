@@ -67,7 +67,31 @@
                             <td>{{ $pejabat->firstItem() + $loop->index }}</td>
                             <td class="fw-semibold">{{ $item->nama_pejabat }}</td>
                             <td>{{ $item->jabatan }}</td>
-                            <td><div class="d-flex align-items-center gap-2"><div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" @checked($item->status_aktif) disabled aria-label="Status {{ $item->nama_pejabat }}"></div><span class="badge rounded-pill {{ $item->status_aktif ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' }}">{{ $item->status_aktif ? 'Aktif' : 'Nonaktif' }}</span></div></td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <form
+                                        method="POST"
+                                        action="{{ route('settings.pejabat-penandatangan.toggle-status', $item) }}"
+                                        class="app-pejabat-status-switch"
+                                    >
+                                        @csrf
+                                        <button
+                                            class="border-0 bg-transparent p-0"
+                                            type="submit"
+                                            aria-label="{{ $item->status_aktif ? 'Nonaktifkan' : 'Aktifkan' }} {{ $item->nama_pejabat }}"
+                                            title="{{ $item->status_aktif ? 'Nonaktifkan pejabat' : 'Aktifkan pejabat' }}"
+                                        >
+                                            <span
+                                                class="app-pejabat-status-switch__track {{ $item->status_aktif ? 'is-active' : 'is-inactive' }}"
+                                                aria-hidden="true"
+                                            >
+                                                <span class="app-pejabat-status-switch__knob"></span>
+                                            </span>
+                                        </button>
+                                    </form>
+                                    <span class="app-pejabat-status-switch__label">{{ $item->status_aktif ? 'Aktif' : 'Nonaktif' }}</span>
+                                </div>
+                            </td>
                             <td>{{ $item->updated_at?->locale('id')->translatedFormat('d M Y H:i') }}</td>
                             <td class="text-center">
                                 <div class="d-inline-flex gap-2">
