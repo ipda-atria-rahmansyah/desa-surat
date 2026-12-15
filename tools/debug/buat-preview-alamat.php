@@ -1,4 +1,6 @@
-﻿<?php
+<?php
+
+use PhpOffice\PhpWord\TemplateProcessor;
 
 require 'vendor/autoload.php';
 
@@ -6,11 +8,11 @@ $source = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_a
 
 $output = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_alamat_preview.docx';
 
-if (!class_exists(\PhpOffice\PhpWord\TemplateProcessor::class)) {
-    die("TemplateProcessor tidak ditemukan\n");
+if (! class_exists(TemplateProcessor::class)) {
+    exit("TemplateProcessor tidak ditemukan\n");
 }
 
-$processor = new \PhpOffice\PhpWord\TemplateProcessor($source);
+$processor = new TemplateProcessor($source);
 
 $processor->setValue(
     'alamat',
@@ -21,5 +23,4 @@ $processor->saveAs($output);
 
 echo "Preview berhasil dibuat.\n";
 echo "File: $output\n";
-echo "Ukuran: " . filesize($output) . " bytes\n";
-
+echo 'Ukuran: '.filesize($output)." bytes\n";

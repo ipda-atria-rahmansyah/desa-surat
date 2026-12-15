@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -31,27 +31,27 @@ class SuratPdfService
         }
 
         $tempDirectory = storage_path(
-            'app/private/surat/tmp/' . Str::uuid()
+            'app/private/surat/tmp/'.Str::uuid()
         );
 
         File::ensureDirectoryExists($tempDirectory);
         File::ensureDirectoryExists($profilePath);
 
-        $profileUri = 'file:///' . str_replace(
+        $profileUri = 'file:///'.str_replace(
             '\\',
             '/',
             rtrim($profilePath, '\\/')
         );
 
-        $pdfPath = $tempDirectory . DIRECTORY_SEPARATOR
-            . pathinfo($docxPath, PATHINFO_FILENAME) . '.pdf';
+        $pdfPath = $tempDirectory.DIRECTORY_SEPARATOR
+            .pathinfo($docxPath, PATHINFO_FILENAME).'.pdf';
 
         $command = escapeshellarg($libreOfficePath)
-            . ' ' . escapeshellarg('-env:UserInstallation=' . $profileUri)
-            . ' --headless --convert-to pdf --outdir '
-            . escapeshellarg($tempDirectory)
-            . ' ' . escapeshellarg($docxPath)
-            . ' 2>&1';
+            .' '.escapeshellarg('-env:UserInstallation='.$profileUri)
+            .' --headless --convert-to pdf --outdir '
+            .escapeshellarg($tempDirectory)
+            .' '.escapeshellarg($docxPath)
+            .' 2>&1';
 
         $output = [];
         $exitCode = 0;
@@ -96,6 +96,7 @@ class SuratPdfService
             );
         }
     }
+
     /**
      * Melindungi PDF menggunakan QPDF.
      */
@@ -135,7 +136,7 @@ class SuratPdfService
         $process->setTimeout(120);
 
         try {
-            $process->setInput($ownerPassword . "\n");
+            $process->setInput($ownerPassword."\n");
             $process->mustRun();
 
             if (! is_file($outputPath) || filesize($outputPath) === 0) {
@@ -163,7 +164,7 @@ class SuratPdfService
         $plainPdfPath = $this->convertToPdf($docxPath);
 
         $tempDirectory = dirname($plainPdfPath);
-        $protectedTempPath = $finalPath . '.' . Str::uuid() . '.tmp.pdf';
+        $protectedTempPath = $finalPath.'.'.Str::uuid().'.tmp.pdf';
 
         try {
             $this->protectPdf($plainPdfPath, $protectedTempPath);

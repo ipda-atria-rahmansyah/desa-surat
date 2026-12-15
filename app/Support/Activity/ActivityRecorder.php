@@ -16,7 +16,7 @@ class ActivityRecorder
     /**
      * Menyimpan satu aktivitas dengan identitas pengguna dari session server.
      *
-     * @param  string  $activity  Salah satu enum CREATE, UPDATE, DELETE, LOGIN, LOGOUT.
+     * @param  string  $activity  Salah satu enum aktivitas termasuk EXPORT.
      * @param  string  $module  Modul sumber aktivitas.
      * @param  string  $description  Keterangan umum yang tidak sensitif.
      * @param  Model|int|string|null  $record  Model atau ID record terkait.
@@ -26,7 +26,7 @@ class ActivityRecorder
      */
     public function record(string $activity, string $module, string $description, Model|int|string|null $record = null): ActivityLog
     {
-        $allowedActivities = ['CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT'];
+        $allowedActivities = ['CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'CANCEL', 'EXPORT'];
 
         if (! in_array($activity, $allowedActivities, true)) {
             throw new \InvalidArgumentException('Jenis aktivitas tidak didukung.');

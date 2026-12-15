@@ -1,19 +1,19 @@
-﻿<?php
+<?php
 
 $file = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_working.docx';
 $backup = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_before_indent_alamat.docx';
 
-if (!copy($file, $backup)) {
+if (! copy($file, $backup)) {
     exit("Gagal membuat checkpoint.\n");
 }
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($file) !== true) {
     exit("Gagal membuka DOCX.\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -37,15 +37,14 @@ $nodes->item(0)->setAttributeNS(
     'preserve'
 );
 
-if (!$zip->addFromString('word/document.xml', $dom->saveXML())) {
+if (! $zip->addFromString('word/document.xml', $dom->saveXML())) {
     $zip->close();
     exit("Gagal menulis XML.\n");
 }
 
-if (!$zip->close()) {
+if (! $zip->close()) {
     exit("Gagal menyimpan DOCX.\n");
 }
 
 echo "BERHASIL: Dua spasi ditambahkan sebelum alamat baris kedua.\n";
 echo "Checkpoint: $backup\n";
-

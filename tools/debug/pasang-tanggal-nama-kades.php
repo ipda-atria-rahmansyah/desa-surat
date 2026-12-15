@@ -1,20 +1,22 @@
-﻿<?php
+<?php
+
+use PhpOffice\PhpWord\TemplateProcessor;
 
 $file = 'storage/app/templates/surat/domisili/domisili_kepala_desa_working.docx';
 
 $backup = 'storage/app/templates/surat/domisili/domisili_kepala_desa_before_tanggal_nama.docx';
 
-if (!copy($file, $backup)) {
+if (! copy($file, $backup)) {
     exit("Gagal membuat checkpoint.\n");
 }
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($file) !== true) {
     exit("Gagal membuka DOCX.\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -89,21 +91,20 @@ $xpath->query('.//w:t', $dateRuns->item(1))->item(0)->nodeValue = ', ${tanggal_s
 $xpath->query('.//w:t', $nameRuns->item(0))->item(0)->nodeValue = '${nama_pejabat}';
 $xpath->query('.//w:t', $nameRuns->item(1))->item(0)->nodeValue = '';
 
-if (!$zip->addFromString('word/document.xml', $dom->saveXML())) {
+if (! $zip->addFromString('word/document.xml', $dom->saveXML())) {
     $zip->close();
     exit("Gagal menulis XML.\n");
 }
 
-if (!$zip->close()) {
+if (! $zip->close()) {
     exit("Gagal menyimpan DOCX.\n");
 }
 
 require 'vendor/autoload.php';
 
-$template = new \PhpOffice\PhpWord\TemplateProcessor($file);
+$template = new TemplateProcessor($file);
 
 echo "Placeholder terdeteksi:\n";
 print_r($template->getVariables());
 
 echo "\nCheckpoint: $backup\n";
-

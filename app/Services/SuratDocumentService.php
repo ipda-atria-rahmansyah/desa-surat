@@ -22,13 +22,13 @@ class SuratDocumentService
             'pejabat',
         ]);
 
-        if (!$surat->jenisSurat) {
+        if (! $surat->jenisSurat) {
             throw new RuntimeException(
                 'Jenis surat tidak ditemukan.'
             );
         }
 
-        if (!$surat->pejabat) {
+        if (! $surat->pejabat) {
             throw new RuntimeException(
                 'Pejabat penandatangan belum ditentukan.'
             );
@@ -52,7 +52,7 @@ class SuratDocumentService
             ->template
             ->firstWhere('tipe_penandatangan', $tipePenandatangan);
 
-        if (!$template) {
+        if (! $template) {
             throw new RuntimeException(
                 'Template untuk jenis penandatangan ini tidak ditemukan.'
             );
@@ -60,7 +60,7 @@ class SuratDocumentService
 
         if (
             $template->format !== 'docx' ||
-            !Storage::disk('templates')->exists($template->file_template)
+            ! Storage::disk('templates')->exists($template->file_template)
         ) {
             throw new RuntimeException(
                 'File template DOCX tidak ditemukan atau format tidak didukung.'
@@ -84,7 +84,7 @@ class SuratDocumentService
         $warga = $surat->warga;
         $pejabat = $surat->pejabat;
 
-        if (!$warga || !$pejabat) {
+        if (! $warga || ! $pejabat) {
             throw new RuntimeException(
                 'Data warga atau pejabat tidak ditemukan.'
             );
@@ -128,9 +128,9 @@ class SuratDocumentService
 
         // Susun alamat baris kedua.
         $alamatTambahan = array_filter([
-            $warga->rt ? 'RT ' . $warga->rt : null,
-            $warga->rw ? 'RW ' . $warga->rw : null,
-            $warga->kedusunan ? 'Dusun ' . $warga->kedusunan : null,
+            $warga->rt ? 'RT '.$warga->rt : null,
+            $warga->rw ? 'RW '.$warga->rw : null,
+            $warga->kedusunan ? 'Dusun '.$warga->kedusunan : null,
         ]);
 
         $alamatBaris2 = implode(' / ', $alamatTambahan);
@@ -178,19 +178,19 @@ class SuratDocumentService
         File::ensureDirectoryExists($outputDirectory);
 
         $outputPath = $outputDirectory
-            . DIRECTORY_SEPARATOR
-            . 'surat_' . $surat->getKey() . '.docx';
+            .DIRECTORY_SEPARATOR
+            .'surat_'.$surat->getKey().'.docx';
 
         $tempPath = $outputPath
-            . '.'
-            . uniqid('', true)
-            . '.tmp';
+            .'.'
+            .uniqid('', true)
+            .'.tmp';
 
         try {
             $processor->saveAs($tempPath);
 
             if (
-                !File::exists($tempPath) ||
+                ! File::exists($tempPath) ||
                 File::size($tempPath) === 0
             ) {
                 throw new RuntimeException(
@@ -198,7 +198,7 @@ class SuratDocumentService
                 );
             }
 
-            if (!File::move($tempPath, $outputPath)) {
+            if (! File::move($tempPath, $outputPath)) {
                 throw new RuntimeException(
                     'Dokumen DOCX gagal dipindahkan ke lokasi final.'
                 );

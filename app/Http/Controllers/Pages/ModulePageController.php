@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\Warga;
 use App\Support\Activity\ActivityRecorder;
 use App\Support\Rekap\RekapData;
+use App\Support\Warga\WargaFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -26,28 +27,10 @@ class ModulePageController extends Controller
 {
     public function warga(FilterWargaRequest $request): View|Response
     {
-        $query = Warga::query()->orderBy('id_warga');
-
-        $term = $request->validated('q');
-        $status = $request->validated('status');
-
-        if ($status !== null && $status !== '') {
-            $query->where('is_active', $status === 'aktif');
-        }
-
-        if ($term !== null && $term !== '') {
-            $escaped = addcslashes($term, '%_\\');
-            $query->where(function ($query) use ($escaped, $term) {
-                if (ctype_digit($term)) {
-                    $query->where('nik', 'like', "%{$escaped}%");
-                } else {
-                    $query->where(function ($query) use ($escaped) {
-                        $query->where('nama_lengkap', 'like', "%{$escaped}%")
-                            ->orWhere('alamat', 'like', "%{$escaped}%");
-                    });
-                }
-            });
-        }
+        $query = WargaFilter::applyPage(
+            Warga::query()->orderBy('id_warga'),
+            $request->validated(),
+        );
 
         $warga = $query->paginate(10)->withQueryString();
         $data = ['warga' => $warga];

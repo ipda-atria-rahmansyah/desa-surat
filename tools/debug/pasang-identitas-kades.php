@@ -1,19 +1,21 @@
-﻿<?php
+<?php
+
+use PhpOffice\PhpWord\TemplateProcessor;
 
 $file = 'storage/app/templates/surat/domisili/domisili_kepala_desa_working.docx';
 $backup = 'storage/app/templates/surat/domisili/domisili_kepala_desa_before_identitas.docx';
 
-if (!copy($file, $backup)) {
+if (! copy($file, $backup)) {
     exit("Gagal membuat checkpoint.\n");
 }
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($file) !== true) {
     exit("Gagal membuka DOCX.\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -102,25 +104,24 @@ try {
 
     $xml = $dom->saveXML();
 
-    if (!$zip->addFromString('word/document.xml', $xml)) {
-        throw new RuntimeException("Gagal menulis XML.");
+    if (! $zip->addFromString('word/document.xml', $xml)) {
+        throw new RuntimeException('Gagal menulis XML.');
     }
 
-    if (!$zip->close()) {
-        throw new RuntimeException("Gagal menyimpan DOCX.");
+    if (! $zip->close()) {
+        throw new RuntimeException('Gagal menyimpan DOCX.');
     }
 
 } catch (Throwable $e) {
     $zip->close();
-    exit("\nGAGAL: " . $e->getMessage() . "\n");
+    exit("\nGAGAL: ".$e->getMessage()."\n");
 }
 
 require 'vendor/autoload.php';
 
-$template = new \PhpOffice\PhpWord\TemplateProcessor($file);
+$template = new TemplateProcessor($file);
 
 echo "\nPlaceholder terdeteksi:\n";
 print_r($template->getVariables());
 
 echo "\nCheckpoint: $backup\n";
-

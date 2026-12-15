@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers\Warga;
 
-use App\Models\ActivityLog;
 use App\Exports\WargaTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Imports\WargaImport;
+use App\Models\ActivityLog;
+use App\Models\Desa;
 use App\Models\Warga;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
@@ -68,7 +69,7 @@ class WargaImportController extends Controller
     public function downloadTemplate(): BinaryFileResponse
     {
         return Excel::download(
-            new WargaTemplateExport(),
+            new WargaTemplateExport,
             'Template_Import_Data_Warga.xlsx'
         );
     }
@@ -89,20 +90,20 @@ class WargaImportController extends Controller
         ]);
 
         $path = $request->file('file_excel')->store(
-            'imports/' . $request->user()->getAuthIdentifier(),
+            'imports/'.$request->user()->getAuthIdentifier(),
             'local'
         );
 
         try {
             $sheets = Excel::toCollection(
-                new WargaImport(),
+                new WargaImport,
                 $path,
                 'local'
             );
 
             $rows = $sheets->first();
 
-            if (!$rows || $rows->isEmpty()) {
+            if (! $rows || $rows->isEmpty()) {
                 throw new \RuntimeException('File Excel tidak memiliki data.');
             }
 
@@ -183,7 +184,7 @@ class WargaImportController extends Controller
                 }
 
                 if ($nik && isset($seenNik[$nik])) {
-                    $errors[] = 'NIK duplikat pada baris ' . $seenNik[$nik] . ' di file Excel.';
+                    $errors[] = 'NIK duplikat pada baris '.$seenNik[$nik].' di file Excel.';
                 } elseif ($nik) {
                     $seenNik[$nik] = $rowNumber;
                 }
@@ -221,17 +222,15 @@ class WargaImportController extends Controller
         }
     }
 
-
-    
     public function store(Request $request): RedirectResponse
     {
         $userId = $request->user()->getAuthIdentifier();
         $path = session('warga_import_path');
 
         if (
-            !$path ||
-            !str_starts_with($path, 'imports/' . $userId . '/') ||
-            !Storage::disk('local')->exists($path)
+            ! $path ||
+            ! str_starts_with($path, 'imports/'.$userId.'/') ||
+            ! Storage::disk('local')->exists($path)
         ) {
             session()->forget('warga_import_path');
 
@@ -241,10 +240,10 @@ class WargaImportController extends Controller
         }
 
         try {
-            $sheets = Excel::toCollection(new WargaImport(), $path, 'local');
+            $sheets = Excel::toCollection(new WargaImport, $path, 'local');
             $rows = $sheets->first();
 
-            if (!$rows || $rows->isEmpty()) {
+            if (! $rows || $rows->isEmpty()) {
                 throw new \RuntimeException('File Excel tidak memiliki data.');
             }
 
@@ -257,7 +256,7 @@ class WargaImportController extends Controller
                 throw new \RuntimeException('Susunan kolom Excel tidak sesuai template.');
             }
 
-            $desa = \App\Models\Desa::query()
+            $desa = Desa::query()
                 ->orderBy('id_desa')
                 ->firstOrFail();
 
@@ -331,7 +330,7 @@ class WargaImportController extends Controller
                     $errors[] = 'NIK sudah terdaftar di database.';
                 }
 
-                if (!empty($errors)) {
+                if (! empty($errors)) {
                     $failedRows[] = [
                         'row' => $rowNumber,
                         'nama_lengkap' => $data['nama_lengkap'] ?? '-',
@@ -362,7 +361,7 @@ class WargaImportController extends Controller
                             'user_id' => $userId,
                             'activity' => 'CREATE',
                             'module' => 'warga',
-                            'description' => 'Import data warga: ' . $warga->nama_lengkap,
+                            'description' => 'Import data warga: '.$warga->nama_lengkap,
                             'record_id' => $warga->getKey(),
                             'old_values' => null,
                             'new_values' => $warga->only([
@@ -415,8 +414,6 @@ class WargaImportController extends Controller
         }
     }
 
-
-
     private function normalizeDate(mixed $value): ?string
     {
         if ($value === null || $value === '') {
@@ -431,7 +428,7 @@ class WargaImportController extends Controller
             $value = trim((string) $value);
 
             foreach (['d-m-Y', 'Y-m-d'] as $format) {
-                $date = Carbon::createFromFormat('!' . $format, $value);
+                $date = Carbon::createFromFormat('!'.$format, $value);
 
                 if ($date && $date->format($format) === $value) {
                     return $date->format('Y-m-d');

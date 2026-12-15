@@ -1,14 +1,14 @@
-﻿<?php
+<?php
 
 $file = 'storage/app/templates/surat/domisili/domisili_kepala_desa_working.docx';
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($file) !== true) {
     exit("Gagal membuka DOCX.\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -42,4 +42,3 @@ foreach ($paragraphs as $index => $paragraph) {
 }
 
 $zip->close();
-

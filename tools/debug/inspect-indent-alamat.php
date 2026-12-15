@@ -1,11 +1,11 @@
-﻿<?php
+<?php
 
 $file = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_working.docx';
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 $zip->open($file);
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
 $xpath = new DOMXPath($dom);
@@ -18,7 +18,7 @@ foreach ($xpath->query('//w:p') as $index => $paragraph) {
         $pPr = $xpath->query('./w:pPr', $paragraph)->item(0);
 
         if ($pPr) {
-            echo $dom->saveXML($pPr) . "\n";
+            echo $dom->saveXML($pPr)."\n";
         } else {
             echo "Tidak ada pengaturan pPr\n";
         }
@@ -26,4 +26,3 @@ foreach ($xpath->query('//w:p') as $index => $paragraph) {
 }
 
 $zip->close();
-

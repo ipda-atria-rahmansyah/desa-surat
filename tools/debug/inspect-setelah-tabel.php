@@ -1,11 +1,11 @@
-﻿<?php
+<?php
 
 $file = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_alamat_preview_3baris_ttd_3baris.docx';
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 $zip->open($file);
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -25,11 +25,10 @@ foreach ($body->childNodes as $index => $node) {
         }
 
         echo "\nELEMEN $index: PARAGRAF [$text]\n";
-        echo $dom->saveXML($node) . "\n";
+        echo $dom->saveXML($node)."\n";
     } else {
-        echo "\nELEMEN $index: " . $node->localName . "\n";
+        echo "\nELEMEN $index: ".$node->localName."\n";
     }
 }
 
 $zip->close();
-

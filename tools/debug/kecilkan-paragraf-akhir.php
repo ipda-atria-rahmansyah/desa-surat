@@ -1,14 +1,14 @@
-﻿<?php
+<?php
 
 $file = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_working.docx';
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($file) !== true) {
     exit("Gagal membuka DOCX.\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -27,7 +27,7 @@ foreach ($paragraphs as $paragraph) {
     }
 }
 
-if (!$target) {
+if (! $target) {
     // Ambil paragraf terakhir sebelum section properties.
     $body = $xpath->query('//w:body')->item(0);
     $children = [];
@@ -45,7 +45,7 @@ if (!$target) {
     }
 }
 
-if (!$target) {
+if (! $target) {
     $zip->close();
     exit("Paragraf setelah tabel tidak ditemukan.\n");
 }
@@ -54,14 +54,14 @@ $w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 
 $pPr = $xpath->query('./w:pPr', $target)->item(0);
 
-if (!$pPr) {
+if (! $pPr) {
     $pPr = $dom->createElementNS($w, 'w:pPr');
     $target->insertBefore($pPr, $target->firstChild);
 }
 
 $spacing = $xpath->query('./w:spacing', $pPr)->item(0);
 
-if (!$spacing) {
+if (! $spacing) {
     $spacing = $dom->createElementNS($w, 'w:spacing');
     $pPr->insertBefore($spacing, $pPr->firstChild);
 }
@@ -73,16 +73,16 @@ $spacing->setAttributeNS($w, 'w:lineRule', 'exact');
 
 $rPr = $xpath->query('./w:rPr', $pPr)->item(0);
 
-if (!$rPr) {
+if (! $rPr) {
     $rPr = $dom->createElementNS($w, 'w:rPr');
     $pPr->appendChild($rPr);
 }
 
 foreach (['sz', 'szCs'] as $name) {
-    $size = $xpath->query('./w:' . $name, $rPr)->item(0);
+    $size = $xpath->query('./w:'.$name, $rPr)->item(0);
 
-    if (!$size) {
-        $size = $dom->createElementNS($w, 'w:' . $name);
+    if (! $size) {
+        $size = $dom->createElementNS($w, 'w:'.$name);
         $rPr->appendChild($size);
     }
 
@@ -93,4 +93,3 @@ $zip->addFromString('word/document.xml', $dom->saveXML());
 $zip->close();
 
 echo "Paragraf wajib setelah tabel berhasil diatur menjadi 1 pt.\n";
-

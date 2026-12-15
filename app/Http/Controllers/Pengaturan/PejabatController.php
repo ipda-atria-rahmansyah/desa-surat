@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Pengaturan;
 
-use App\Http\Requests\Pengaturan\UpdatePejabatRequest;
-use App\Models\ActivityLog;
-use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pengaturan\StorePejabatRequest;
+use App\Http\Requests\Pengaturan\UpdatePejabatRequest;
+use App\Models\ActivityLog;
 use App\Models\Pejabat;
-use App\Support\Activity\ActivityRecorder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -49,7 +48,6 @@ class PejabatController extends Controller
      * @param  StorePejabatRequest  $request  Request Admin yang tervalidasi.
      * @return RedirectResponse Kembali ke daftar dengan pesan sukses.
      */
-
     public function store(StorePejabatRequest $request): RedirectResponse
     {
         $pejabat = DB::transaction(function () use ($request) {
@@ -59,7 +57,7 @@ class PejabatController extends Controller
                 'user_id' => $request->user()->getAuthIdentifier(),
                 'activity' => 'CREATE',
                 'module' => 'pejabat',
-                'description' => 'Menambahkan pejabat penandatangan: ' . $pejabat->nama_pejabat,
+                'description' => 'Menambahkan pejabat penandatangan: '.$pejabat->nama_pejabat,
                 'record_id' => $pejabat->getKey(),
                 'old_values' => null,
                 'new_values' => $pejabat->only([
@@ -76,7 +74,6 @@ class PejabatController extends Controller
         return to_route('settings.pejabat-penandatangan')
             ->with('success', 'Data pejabat berhasil disimpan.');
     }
-
 
     /**
      * Memperbarui data pejabat dan mencatat riwayat perubahan.
@@ -100,7 +97,7 @@ class PejabatController extends Controller
                 'user_id' => $request->user()->getAuthIdentifier(),
                 'activity' => 'UPDATE',
                 'module' => 'pejabat',
-                'description' => 'Memperbarui data pejabat penandatangan: ' . $pejabat->nama_pejabat,
+                'description' => 'Memperbarui data pejabat penandatangan: '.$pejabat->nama_pejabat,
                 'record_id' => $pejabat->getKey(),
                 'old_values' => $oldValues,
                 'new_values' => $pejabat->only([
@@ -116,7 +113,6 @@ class PejabatController extends Controller
         return to_route('settings.pejabat-penandatangan')
             ->with('success', 'Data pejabat berhasil diperbarui.');
     }
-
 
     /**
      * Menghapus pejabat yang belum pernah digunakan dalam surat.
@@ -145,7 +141,7 @@ class PejabatController extends Controller
                 'user_id' => auth()->id(),
                 'activity' => 'DELETE',
                 'module' => 'pejabat',
-                'description' => 'Menghapus pejabat penandatangan: ' . $namaPejabat,
+                'description' => 'Menghapus pejabat penandatangan: '.$namaPejabat,
                 'record_id' => $pejabat->getKey(),
                 'old_values' => $oldValues,
                 'new_values' => null,
@@ -155,6 +151,4 @@ class PejabatController extends Controller
         return to_route('settings.pejabat-penandatangan')
             ->with('success', 'Data pejabat berhasil dihapus.');
     }
-
-
 }

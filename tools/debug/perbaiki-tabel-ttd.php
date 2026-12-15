@@ -1,20 +1,20 @@
-﻿<?php
+<?php
 
 $source = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_alamat_preview_3baris.docx';
 
 $output = 'storage/app/templates/surat/domisili/domisili_atas_nama_kepala_desa_alamat_preview_3baris_ttdfix.docx';
 
-if (!copy($source, $output)) {
-    die("Gagal membuat salinan pengujian\n");
+if (! copy($source, $output)) {
+    exit("Gagal membuat salinan pengujian\n");
 }
 
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 
 if ($zip->open($output) !== true) {
-    die("Gagal membuka DOCX\n");
+    exit("Gagal membuka DOCX\n");
 }
 
-$dom = new DOMDocument();
+$dom = new DOMDocument;
 $dom->preserveWhiteSpace = true;
 $dom->loadXML($zip->getFromName('word/document.xml'));
 
@@ -24,19 +24,19 @@ $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessing
 $tables = $xpath->query('//w:tbl');
 $table = $tables->item(1);
 
-if (!$table) {
-    die("Tabel tanda tangan tidak ditemukan\n");
+if (! $table) {
+    exit("Tabel tanda tangan tidak ditemukan\n");
 }
 
 $row = $xpath->query('./w:tr', $table)->item(0);
 
-if (!$row) {
-    die("Baris tanda tangan tidak ditemukan\n");
+if (! $row) {
+    exit("Baris tanda tangan tidak ditemukan\n");
 }
 
 $trPr = $xpath->query('./w:trPr', $row)->item(0);
 
-if (!$trPr) {
+if (! $trPr) {
     $trPr = $dom->createElementNS(
         'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
         'w:trPr'
@@ -47,7 +47,7 @@ if (!$trPr) {
 
 $cantSplit = $xpath->query('./w:cantSplit', $trPr)->item(0);
 
-if (!$cantSplit) {
+if (! $cantSplit) {
     $cantSplit = $dom->createElementNS(
         'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
         'w:cantSplit'
@@ -61,4 +61,3 @@ $zip->close();
 
 echo "Pengaturan tabel tanda tangan berhasil ditambahkan.\n";
 echo "File: $output\n";
-
