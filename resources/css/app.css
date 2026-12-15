@@ -419,9 +419,10 @@ body {
 .app-stepper { display: flex; width: 100%; justify-content: space-between; }
 .app-step { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; position: relative; color: var(--app-text-muted); font-size: 11px; }
 .app-step-top { display: flex; align-items: center; justify-content: center; width: 100%; height: 40px; position: relative; }
-.app-step-circle { width: 40px; height: 40px; min-width: 40px; border: 1px solid var(--app-border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; position: relative; z-index: 2; background: var(--app-body-bg); color: var(--app-text-muted); }
-.app-step-line { flex: 1; height: 2px; background: var(--app-border); }
+.app-step-circle { width: 40px; height: 40px; min-width: 40px; border: 1px solid var(--app-border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; position: relative; z-index: 2; background: var(--app-body-bg); color: var(--app-text-muted); transition: color .3s ease, background-color .3s ease, border-color .3s ease; }
+.app-step-line { flex: 1; height: 2px; background: var(--app-border); transition: background-color .3s ease; }
 .app-step-line.done { background: var(--app-primary); }
+.app-step { transition: color .3s ease; }
 .app-step.done, .app-step.active { color: var(--app-primary); }
 .app-step.done .app-step-circle { border-color: var(--app-primary); background: var(--app-primary); color: white; }
 .app-step.active .app-step-circle { border-color: var(--app-primary-dark); background: var(--app-primary-dark); color: white; }

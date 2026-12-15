@@ -1,8 +1,13 @@
 @extends('layouts.app')
 
 @section('content')
+{{--
+    Halaman Buat Surat langkah 1–3.
+    State kategori, jenis surat, pencarian warga, dan stepper dikelola oleh
+    resources/js/letter-create.js; endpoint dan nama payload tetap dari backend.
+--}}
 <div class="app-create-letter"
-     x-data="letterForm()"
+     data-letter-create
      data-lookup-url="{{ route('surat.warga.lookup') }}"
      data-jenis-url="{{ route('surat.jenis-by-kategori', ['kategoriSurat' => '__ID__']) }}">
     <div class="mb-3">
@@ -10,7 +15,7 @@
         <p class="app-description mb-0">Silakan pilih kategori dan jenis surat, kemudian cari data warga berdasarkan NIK.</p>
     </div>
 
-    <x-letter-stepper :current="1" />
+    <x-letter-stepper :current="0" />
 
     <div class="row g-3">
         <div class="col-12 col-lg-5">
@@ -22,8 +27,8 @@
                             <button
                                 type="button"
                                 class="app-category-option d-flex align-items-center gap-3 text-start"
-                                :class="{ 'selected': category === {{ $category->id_kategori_surat }} }"
-                                @click="selectCategory({{ $category->id_kategori_surat }})"
+                                data-category-id="{{ $category->id_kategori_surat }}"
+                                aria-pressed="false"
                             >
                                 <span class="app-category-icon d-flex align-items-center justify-content-center">
                                     <i class="bi bi-file-earmark-text"></i>
@@ -49,28 +54,10 @@
                         <select
                             id="letter-type"
                             class="form-select app-touch-target"
-                            x-model="letterType"
-                            :disabled="isLoadingTypes || !category || letterTypes.length === 0"
+                            name="jenis_surat_id"
+                            disabled
                         >
-                            <option
-                                value=""
-                                x-text="
-                                    isLoadingTypes
-                                        ? 'Memuat jenis surat...'
-                                        : (!category
-                                            ? 'Pilih kategori surat terlebih dahulu'
-                                            : (letterTypes.length === 0
-                                                ? 'Belum ada jenis surat aktif'
-                                                : 'Pilih jenis surat'))
-                                "
-                            ></option>
-
-                            <template x-for="type in letterTypes" :key="type.id_jenis_surat">
-                                <option
-                                    :value="String(type.id_jenis_surat)"
-                                    x-text="type.nama_jenis"
-                                ></option>
-                            </template>
+                            <option value="">Pilih kategori surat terlebih dahulu</option>
                         </select>
                     </div>
                 </div>
@@ -81,13 +68,12 @@
                     <div>
                         <label for="resident-nik" class="form-label app-field-label">NIK</label>
                         <div class="row g-2">
-                            <div class="col-sm"><input id="resident-nik" class="form-control app-touch-target" placeholder="Masukkan 16 digit NIK" x-model="nik"></div>
-                            <div class="col-12 col-sm-auto"><button type="button" class="btn btn-primary app-touch-target w-100" @click="searchNik()"><i class="bi bi-search me-1"></i>Cari Warga</button></div>
+                            <div class="col-sm"><input id="resident-nik" name="nik" class="form-control app-touch-target" placeholder="Masukkan 16 digit NIK" inputmode="numeric" maxlength="16" pattern="\d{16}" autocomplete="off" disabled></div>
+                            <div class="col-12 col-sm-auto"><button type="button" class="btn btn-primary app-touch-target w-100" data-search-resident disabled><i class="bi bi-search me-1"></i>Cari Warga</button></div>
                         </div>
                     </div>
-                    <template x-if="searchMessage"><div class="app-search-message" x-text="searchMessage"></div></template>
-                    <template x-if="resident">
-                        <div class="card border-success bg-light">
+                    <div class="app-search-message d-none" data-search-message></div>
+                    <div class="card border-success bg-light d-none" data-resident-card>
                             <div class="card-body">
                                 <div class="d-flex align-items-center gap-2 mb-3">
                                     <i class="bi bi-person-check-fill text-success fs-5"></i>
@@ -97,63 +83,62 @@
                                 <div class="row g-3">
                                     <div class="col-12">
                                         <small class="text-muted d-block">Nama Lengkap</small>
-                                        <strong x-text="resident.nama_lengkap || '-'"></strong>
+                                        <strong data-resident-field="nama_lengkap">-</strong>
                                     </div>
 
                                     <div class="col-md-6">
                                         <small class="text-muted d-block">NIK</small>
-                                        <span x-text="resident.nik || '-'"></span>
+                                        <span data-resident-field="nik">-</span>
                                     </div>
 
                                     <div class="col-md-6">
                                         <small class="text-muted d-block">Jenis Kelamin</small>
-                                        <span x-text="resident.jenis_kelamin || '-'"></span>
+                                        <span data-resident-field="jenis_kelamin">-</span>
                                     </div>
 
                                     <div class="col-md-6">
                                         <small class="text-muted d-block">Tempat, Tanggal Lahir</small>
                                         <span>
-                                            <span x-text="resident.tempat_lahir || '-'"></span>,
-                                            <span x-text="resident.tanggal_lahir || '-'"></span>
+                                            <span data-resident-field="tempat_lahir">-</span>,
+                                            <span data-resident-field="tanggal_lahir">-</span>
                                         </span>
                                     </div>
 
                                     <div class="col-md-6">
                                         <small class="text-muted d-block">Agama</small>
-                                        <span x-text="resident.agama || '-'"></span>
+                                        <span data-resident-field="agama">-</span>
                                     </div>
 
                                     <div class="col-md-6">
                                         <small class="text-muted d-block">Status Perkawinan</small>
-                                        <span x-text="resident.status_perkawinan || '-'"></span>
+                                        <span data-resident-field="status_perkawinan">-</span>
                                     </div>
 
                                     <div class="col-md-6">
                                         <small class="text-muted d-block">Pekerjaan</small>
-                                        <span x-text="resident.pekerjaan || '-'"></span>
+                                        <span data-resident-field="pekerjaan">-</span>
                                     </div>
 
                                     <div class="col-12">
                                         <small class="text-muted d-block">Alamat</small>
-                                        <span x-text="resident.alamat || '-'"></span>
+                                        <span data-resident-field="alamat">-</span>
                                     </div>
 
                                     <div class="col-md-6">
                                         <small class="text-muted d-block">RT / RW</small>
                                         <span>
-                                            <span x-text="resident.rt || '-'"></span> /
-                                            <span x-text="resident.rw || '-'"></span>
+                                            <span data-resident-field="rt">-</span> /
+                                            <span data-resident-field="rw">-</span>
                                         </span>
                                     </div>
 
                                     <div class="col-md-6">
                                         <small class="text-muted d-block">Kedusunan</small>
-                                        <span x-text="resident.kedusunan || '-'"></span>
+                                        <span data-resident-field="kedusunan">-</span>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    </template>
+                    </div>
                     <x-info-alert>Pastikan NIK yang dimasukkan sudah benar. Data warga akan diambil dari database desa.</x-info-alert>
                 </div>
             </div>
@@ -161,8 +146,8 @@
                 <button
                     type="button"
                     class="btn btn-primary app-touch-target"
-                    :disabled="!canContinue"
-                    @click="goToStepFour()"
+                    data-continue-letter
+                    disabled
                 >
                     Selanjutnya <i class="bi bi-arrow-right"></i>
                 </button>

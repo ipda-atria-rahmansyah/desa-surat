@@ -29,7 +29,7 @@
 
                             <div class="app-resident-details flex-grow-1 w-100">
                                 <div class="app-data-row">
-                                    <span class="app-field-label">Nama</span>
+                                    <span class="app-field-label fs-">Nama</span>
                                     <span>{{ $warga->nama_lengkap }}</span>
                                 </div>
 
@@ -74,11 +74,11 @@
 
                         {{-- Grup Tombol Aksi di Bagian Bawah Kartu --}}
                         <div class="d-flex flex-column gap-2 mt-auto pt-2">
-                            <button type="button" class="btn btn-primary app-touch-target w-100" data-bs-toggle="modal"
+                            {{-- <button type="button" class="btn btn-primary app-touch-target w-100" data-bs-toggle="modal"
                                 data-bs-target="#editWargaModal">
                                 <i class="bi bi-pencil-square me-1"></i>
                                 Ubah Data Warga
-                            </button>
+                            </button> --}}
 
                             <a href="{{ route('create-letter-step-1-to-3') }}"
                                 class="btn btn-outline-primary app-touch-target w-100">
@@ -103,13 +103,13 @@
                             <div>
                                 <label class="form-label app-field-label">Kategori Surat</label>
                                 <input type="text" class="form-control app-touch-target"
-                                    value="{{ $kategoriSurat->nama_kategori }}" readonly>
+                                    value="{{ $kategoriSurat->nama_kategori }}" disabled>
                             </div>
 
                             <div>
                                 <label class="form-label app-field-label">Jenis Surat</label>
                                 <input type="text" class="form-control app-touch-target"
-                                    value="{{ $jenisSurat->nama_jenis }}" readonly>
+                                    value="{{ $jenisSurat->nama_jenis }}" disabled>
                             </div>
 
                             <div>
@@ -143,7 +143,7 @@
                             <div>
                                 <label class="form-label app-field-label">Nomor Surat</label>
                                 <input type="text" class="form-control app-touch-target"
-                                    value="Dibuat otomatis saat surat disimpan" readonly>
+                                    value="Dibuat otomatis saat surat disimpan" disabled>
                             </div>
 
                             <div>
