@@ -60,30 +60,80 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+
     cancellationModal?.addEventListener('show.bs.modal', async (event) => {
         const trigger = event.relatedTarget;
         const body = cancellationModal.querySelector('.modal-body');
+
+        if (!trigger?.dataset.cancellationUrl || !body) return;
+
         const set = (selector, value) => {
             cancellationModal.querySelector(selector)?.replaceChildren(
                 document.createTextNode(value || '-'),
             );
         };
+
         detailRequest?.abort();
         detailRequest = new AbortController();
-        body.replaceChildren(Object.assign(document.createElement('div'), { className: 'spinner-border spinner-border-sm', role: 'status' }));
+
+        const currentRequest = detailRequest;
+
+        // Kosongkan data lama tanpa menghapus struktur modal.
+        body.querySelectorAll(
+            '[data-view-cancellation-number], ' +
+            '[data-view-cancellation-resident], ' +
+            '[data-view-cancellation-reason], ' +
+            '[data-view-cancellation-user], ' +
+            '[data-view-cancellation-date]'
+        ).forEach((element) => {
+            element.textContent = '-';
+        });
+
+        // Tampilkan spinner tanpa menghapus isi modal.
+        const spinner = document.createElement('div');
+        spinner.className = 'text-center mb-3';
+        spinner.setAttribute('data-cancellation-spinner', '');
+
+        const spinnerIcon = document.createElement('div');
+        spinnerIcon.className = 'spinner-border spinner-border-sm';
+        spinnerIcon.setAttribute('role', 'status');
+
+        spinner.appendChild(spinnerIcon);
+        body.prepend(spinner);
+
         try {
-            const response = await fetch(trigger.dataset.cancellationUrl, { headers: { Accept: 'application/json' }, signal: detailRequest.signal });
+            const response = await fetch(trigger.dataset.cancellationUrl, {
+                headers: { Accept: 'application/json' },
+                signal: currentRequest.signal,
+            });
+
             const result = await response.json();
-            if (!response.ok) throw new Error(result.message || 'Data pembatalan belum tersedia.');
-            body.querySelectorAll('[data-view-cancellation-number], [data-view-cancellation-resident], [data-view-cancellation-reason], [data-view-cancellation-user], [data-view-cancellation-date]')
-                .forEach((element) => { element.textContent = '-'; });
+
+            if (!response.ok || !result.success) {
+                throw new Error(
+                    result.message || 'Data pembatalan belum tersedia.'
+                );
+            }
+
+            if (currentRequest !== detailRequest) return;
+
             set('[data-view-cancellation-number]', result.data.nomor_surat);
             set('[data-view-cancellation-resident]', result.data.nama_warga);
             set('[data-view-cancellation-reason]', result.data.alasan);
             set('[data-view-cancellation-user]', result.data.dibatalkan_oleh);
             set('[data-view-cancellation-date]', result.data.waktu_pembatalan);
+
         } catch (error) {
-            if (error.name !== 'AbortError') body.replaceChildren(document.createTextNode(error.message || 'Gagal mengambil data pembatalan.'));
+            if (error.name !== 'AbortError' && currentRequest === detailRequest) {
+                const errorMessage = document.createElement('div');
+                errorMessage.className = 'alert alert-danger py-2';
+                errorMessage.textContent =
+                    error.message || 'Gagal mengambil data pembatalan.';
+
+                body.prepend(errorMessage);
+            }
+        } finally {
+            spinner.remove();
         }
     });
 
