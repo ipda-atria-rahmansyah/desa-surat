@@ -21,7 +21,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use SweetAlert2\Laravel\Swal;
 
+/**
+ * Menyediakan halaman modul dan aksi administrasi yang membutuhkan koordinasi
+ * query, validasi, transaksi, serta notifikasi SweetAlert setelah redirect.
+ */
 class ModulePageController extends Controller
 {
     public function warga(FilterWargaRequest $request): View|Response
@@ -194,9 +199,12 @@ class ModulePageController extends Controller
             $user->is($request->user())
             && $data['role'] !== 'admin'
         ) {
+            Swal::error([
+                'title' => 'Role akun yang sedang digunakan tidak dapat diubah menjadi operator.',
+            ]);
+
             return back()
-                ->withInput($request->except(['password', 'password_confirmation']))
-                ->with('error', 'Role akun yang sedang digunakan tidak dapat diubah menjadi operator.');
+                ->withInput($request->except(['password', 'password_confirmation']));
         }
 
         // Lindungi agar Admin aktif terakhir tidak kehilangan role Admin.
@@ -208,9 +216,12 @@ class ModulePageController extends Controller
                 ->where('is_active', true)
                 ->count() <= 1
         ) {
+            Swal::error([
+                'title' => 'Role Admin tidak dapat diubah karena akun tersebut merupakan satu-satunya Admin aktif.',
+            ]);
+
             return back()
-                ->withInput($request->except(['password', 'password_confirmation']))
-                ->with('error', 'Role Admin tidak dapat diubah karena akun tersebut merupakan satu-satunya Admin aktif.');
+                ->withInput($request->except(['password', 'password_confirmation']));
         }
 
         DB::transaction(function () use ($request, $user, $data) {
@@ -249,8 +260,11 @@ class ModulePageController extends Controller
             ]);
         });
 
-        return redirect()->route('settings.pengguna')
-            ->with('success', 'Data pengguna berhasil diperbarui.');
+        Swal::success([
+            'title' => 'Data pengguna berhasil diperbarui.',
+        ]);
+
+        return redirect()->route('settings.pengguna');
     }
 
     /**
@@ -284,8 +298,11 @@ class ModulePageController extends Controller
             ]);
         });
 
-        return redirect()->route('settings.pengguna')
-            ->with('success', 'Pengguna berhasil ditambahkan.');
+        Swal::success([
+            'title' => 'Pengguna berhasil ditambahkan.',
+        ]);
+
+        return redirect()->route('settings.pengguna');
     }
 
     /**
@@ -300,10 +317,11 @@ class ModulePageController extends Controller
     public function toggleStatusPengguna(User $user): RedirectResponse
     {
         if ($user->is(auth()->user())) {
-            return back()->with(
-                'error',
-                'Akun yang sedang digunakan tidak dapat dinonaktifkan.'
-            );
+            Swal::error([
+                'title' => 'Akun yang sedang digunakan tidak dapat dinonaktifkan.',
+            ]);
+
+            return back();
         }
 
         $error = DB::transaction(function () use ($user) {
@@ -349,10 +367,18 @@ class ModulePageController extends Controller
         });
 
         if ($error !== null) {
-            return back()->with('error', $error);
+            Swal::error([
+                'title' => $error,
+            ]);
+
+            return back();
         }
 
-        return back()->with('success', 'Status pengguna berhasil diperbarui.');
+        Swal::success([
+            'title' => 'Status pengguna berhasil diperbarui.',
+        ]);
+
+        return back();
     }
 
     /**
@@ -362,10 +388,11 @@ class ModulePageController extends Controller
     {
         // Mencegah Admin menghapus akun yang sedang digunakan.
         if ($user->is(auth()->user())) {
-            return back()->with(
-                'error',
-                'Akun yang sedang digunakan tidak dapat dihapus.'
-            );
+            Swal::error([
+                'title' => 'Akun yang sedang digunakan tidak dapat dihapus.',
+            ]);
+
+            return back();
         }
 
         $error = DB::transaction(function () use ($user) {
@@ -418,11 +445,18 @@ class ModulePageController extends Controller
         });
 
         if ($error !== null) {
-            return back()->with('error', $error);
+            Swal::error([
+                'title' => $error,
+            ]);
+
+            return back();
         }
 
-        return redirect()->route('settings.pengguna')
-            ->with('success', 'Pengguna berhasil dihapus.');
+        Swal::success([
+            'title' => 'Pengguna berhasil dihapus.',
+        ]);
+
+        return redirect()->route('settings.pengguna');
     }
 
     /**

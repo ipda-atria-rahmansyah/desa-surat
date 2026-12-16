@@ -18,7 +18,14 @@ use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use SweetAlert2\Laravel\Swal;
 
+/**
+ * Menangani upload, pratinjau, dan penyimpanan massal data warga dari Excel.
+ * Ringkasan baris gagal tetap dikirim melalui session karena dipakai sebagai
+ * data tabel pada halaman hasil import, sedangkan notifikasi hasil memakai
+ * SweetAlert.
+ */
 class WargaImportController extends Controller
 {
     private array $columns = [
@@ -389,14 +396,19 @@ class WargaImportController extends Controller
                     ]);
             }
 
+            $message = "Import selesai. {$savedCount} data berhasil disimpan dan {$invalidCount} data dilewati.";
+
+            Swal::success([
+                'title' => $message,
+            ]);
+
             return redirect()
                 ->route('warga.import')
                 ->with('import_summary', [
                     'saved' => $savedCount,
                     'failed' => $invalidCount,
                 ])
-                ->with('import_failed_rows', $failedRows)
-                ->with('success', "Import selesai. {$savedCount} data berhasil disimpan dan {$invalidCount} data dilewati.");
+                ->with('import_failed_rows', $failedRows);
 
         } catch (\Throwable $exception) {
             report($exception);

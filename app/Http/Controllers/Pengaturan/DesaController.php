@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use SweetAlert2\Laravel\Swal;
 use Throwable;
 
 /**
@@ -158,17 +159,22 @@ class DesaController extends Controller
 
             report($exception);
 
-            return to_route('settings.data-desa')
-                ->with('error', 'Data desa gagal diperbarui. Silakan coba lagi.');
+            Swal::error([
+                'title' => 'Data desa gagal diperbarui. Silakan coba lagi.',
+            ]);
+
+            return to_route('settings.data-desa');
         }
 
-        return to_route('settings.data-desa')
-            ->with(
-                'success',
-                $result['updated']
-                    ? 'Data desa berhasil diperbarui.'
-                    : 'Tidak ada perubahan data desa.'
-            );
+        $message = $result['updated']
+            ? 'Data desa berhasil diperbarui.'
+            : 'Tidak ada perubahan data desa.';
+
+        Swal::success([
+            'title' => $message,
+        ]);
+
+        return to_route('settings.data-desa');
     }
 
     /**

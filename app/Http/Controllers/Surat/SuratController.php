@@ -22,7 +22,13 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use SweetAlert2\Laravel\Swal;
 
+/**
+ * Mengelola alur pembuatan surat, pembuatan PDF, dan pembatalan surat.
+ * Notifikasi hasil redirect dikirim melalui SweetAlert agar tidak dirender
+ * sebagai alert flash biasa di halaman tujuan.
+ */
 class SuratController extends Controller
 {
     public function create()
@@ -110,9 +116,12 @@ class SuratController extends Controller
         $draft = session('draft_surat.step_four');
 
         if (! $draft) {
+            Swal::error([
+                'title' => 'Silakan pilih kategori, jenis surat, dan warga terlebih dahulu.',
+            ]);
+
             return redirect()
-                ->route('create-letter-step-1-to-3')
-                ->with('error', 'Silakan pilih kategori, jenis surat, dan warga terlebih dahulu.');
+                ->route('create-letter-step-1-to-3');
         }
 
         $kategoriSurat = KategoriSurat::findOrFail($draft['kategori_surat_id']);
@@ -137,9 +146,12 @@ class SuratController extends Controller
         $draft = session('draft_surat.step_four');
 
         if (! $draft) {
+            Swal::error([
+                'title' => 'Silakan pilih data surat terlebih dahulu.',
+            ]);
+
             return redirect()
-                ->route('create-letter-step-1-to-3')
-                ->with('error', 'Silakan pilih data surat terlebih dahulu.');
+                ->route('create-letter-step-1-to-3');
         }
 
         $validated = $request->validate([
@@ -186,9 +198,12 @@ class SuratController extends Controller
         $details = session('draft_surat.step_four_details');
 
         if (! $draft || ! $details) {
+            Swal::error([
+                'title' => 'Silakan lengkapi data surat terlebih dahulu.',
+            ]);
+
             return redirect()
-                ->route('create-letter-step-4')
-                ->with('error', 'Silakan lengkapi data surat terlebih dahulu.');
+                ->route('create-letter-step-4');
         }
 
         $kategoriSurat = KategoriSurat::findOrFail(
@@ -227,9 +242,12 @@ class SuratController extends Controller
         $details = session('draft_surat.step_four_details');
 
         if (! $draft || ! $details) {
+            Swal::error([
+                'title' => 'Silakan lengkapi data surat terlebih dahulu.',
+            ]);
+
             return redirect()
-                ->route('create-letter-step-1-to-3')
-                ->with('error', 'Silakan lengkapi data surat terlebih dahulu.');
+                ->route('create-letter-step-1-to-3');
         }
 
         // Validasi ulang data dari session dan database.
@@ -252,9 +270,12 @@ class SuratController extends Controller
             ->first();
 
         if (! $kategori || ! $jenisSurat || ! $warga || ! $pejabat) {
+            Swal::error([
+                'title' => 'Data kategori, jenis surat, warga, atau pejabat sudah tidak valid.',
+            ]);
+
             return redirect()
-                ->route('create-letter-step-1-to-3')
-                ->with('error', 'Data kategori, jenis surat, warga, atau pejabat sudah tidak valid.');
+                ->route('create-letter-step-1-to-3');
         }
 
         $tanggalSurat = Carbon::parse($details['tanggal_surat']);
@@ -315,9 +336,12 @@ class SuratController extends Controller
         $pdfLock = Cache::lock('surat-pdf-'.$surat->id_surat, 43200);
 
         if (! $pdfLock->get()) {
+            Swal::warning([
+                'title' => 'PDF surat ini sedang diproses. Silakan coba beberapa saat lagi.',
+            ]);
+
             return redirect()
-                ->route('surat.result', $surat->id_surat)
-                ->with('warning', 'PDF surat ini sedang diproses. Silakan coba beberapa saat lagi.');
+                ->route('surat.result', $surat->id_surat);
         }
 
         // Buat dokumen DOCX dan PDF setelah surat berhasil disimpan.
@@ -389,9 +413,11 @@ class SuratController extends Controller
                 }
             }
 
-            return redirect()
-                ->route('surat.result', $surat->id_surat)
-                ->with('success', 'Surat berhasil disimpan dan PDF berhasil dibuat.');
+            Swal::success([
+                'title' => 'Surat berhasil disimpan dan PDF berhasil dibuat.',
+            ]);
+
+            return redirect()->route('surat.result', $surat->id_surat);
 
         } catch (\Throwable $exception) {
             report($exception);
@@ -431,9 +457,11 @@ class SuratController extends Controller
                 }
             }
 
-            return redirect()
-                ->route('surat.result', $surat->id_surat)
-                ->with('warning', 'Surat berhasil disimpan, tetapi PDF gagal dibuat. Silakan coba kembali.');
+            Swal::warning([
+                'title' => 'Surat berhasil disimpan, tetapi PDF gagal dibuat. Silakan coba kembali.',
+            ]);
+
+            return redirect()->route('surat.result', $surat->id_surat);
 
         } finally {
             try {
@@ -491,17 +519,23 @@ class SuratController extends Controller
         }
 
         if ($surat->status === 'dibatalkan') {
+            Swal::error([
+                'title' => 'Surat yang sudah dibatalkan tidak dapat dibuatkan PDF ulang.',
+            ]);
+
             return redirect()
-                ->route('surat.result', $surat->id_surat)
-                ->with('error', 'Surat yang sudah dibatalkan tidak dapat dibuatkan PDF ulang.');
+                ->route('surat.result', $surat->id_surat);
         }
 
         $pdfLock = Cache::lock('surat-pdf-'.$surat->id_surat, 43200);
 
         if (! $pdfLock->get()) {
+            Swal::warning([
+                'title' => 'PDF surat ini sedang diproses. Silakan coba beberapa saat lagi.',
+            ]);
+
             return redirect()
-                ->route('surat.result', $surat->id_surat)
-                ->with('warning', 'PDF surat ini sedang diproses. Silakan coba beberapa saat lagi.');
+                ->route('surat.result', $surat->id_surat);
         }
 
         $docxPath = null;
@@ -572,9 +606,11 @@ class SuratController extends Controller
                 }
             }
 
-            return redirect()
-                ->route('surat.result', $surat->id_surat)
-                ->with('success', 'PDF surat berhasil dibuat ulang.');
+            Swal::success([
+                'title' => 'PDF surat berhasil dibuat ulang.',
+            ]);
+
+            return redirect()->route('surat.result', $surat->id_surat);
 
         } catch (\Throwable $exception) {
             report($exception);
@@ -613,9 +649,11 @@ class SuratController extends Controller
                 }
             }
 
-            return redirect()
-                ->route('surat.result', $surat->id_surat)
-                ->with('error', 'PDF gagal dibuat. Silakan periksa konfigurasi atau coba kembali.');
+            Swal::error([
+                'title' => 'PDF gagal dibuat. Silakan periksa konfigurasi atau coba kembali.',
+            ]);
+
+            return redirect()->route('surat.result', $surat->id_surat);
 
         } finally {
             try {
@@ -755,12 +793,18 @@ class SuratController extends Controller
         });
 
         if (! $berhasil) {
-            return $this->redirectAfterCancel($request, $id)
-                ->with('error', 'Surat sudah berstatus dibatalkan.');
+            Swal::error([
+                'title' => 'Surat sudah berstatus dibatalkan.',
+            ]);
+
+            return $this->redirectAfterCancel($request, $id);
         }
 
-        return $this->redirectAfterCancel($request, $id)
-            ->with('success', 'Surat berhasil dibatalkan.');
+        Swal::success([
+            'title' => 'Surat berhasil dibatalkan.',
+        ]);
+
+        return $this->redirectAfterCancel($request, $id);
     }
 
     /**

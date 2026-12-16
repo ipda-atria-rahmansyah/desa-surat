@@ -11,6 +11,7 @@ use App\Models\Pejabat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use SweetAlert2\Laravel\Swal;
 
 /**
  * Menangani form tambah pejabat penandatangan pada area Pengaturan Admin.
@@ -72,8 +73,11 @@ class PejabatController extends Controller
             return $pejabat;
         });
 
-        return to_route('settings.pejabat-penandatangan')
-            ->with('success', 'Data pejabat berhasil disimpan.');
+        Swal::success([
+            'title' => 'Data pejabat berhasil disimpan.',
+        ]);
+
+        return to_route('settings.pejabat-penandatangan');
     }
 
     /**
@@ -111,8 +115,11 @@ class PejabatController extends Controller
             ]);
         });
 
-        return to_route('settings.pejabat-penandatangan')
-            ->with('success', 'Data pejabat berhasil diperbarui.');
+        Swal::success([
+            'title' => 'Data pejabat berhasil diperbarui.',
+        ]);
+
+        return to_route('settings.pejabat-penandatangan');
     }
 
     /**
@@ -160,8 +167,11 @@ class PejabatController extends Controller
             return $newStatus;
         });
 
-        return to_route('settings.pejabat-penandatangan')
-            ->with('success', 'Status pejabat berhasil '.($newStatus ? 'diaktifkan.' : 'dinonaktifkan.'));
+        $message = 'Status pejabat berhasil '.($newStatus ? 'diaktifkan.' : 'dinonaktifkan.');
+
+        Swal::success(['title' => $message]);
+
+        return to_route('settings.pejabat-penandatangan');
     }
 
     /**
@@ -170,8 +180,11 @@ class PejabatController extends Controller
     public function destroy(Pejabat $pejabat): RedirectResponse
     {
         if ($pejabat->surat()->exists()) {
-            return to_route('settings.pejabat-penandatangan')
-                ->with('error', 'Pejabat tidak dapat dihapus karena sudah digunakan dalam surat. Silakan nonaktifkan pejabat tersebut.');
+            Swal::error([
+                'title' => 'Pejabat tidak dapat dihapus karena sudah digunakan dalam surat. Silakan nonaktifkan pejabat tersebut.',
+            ]);
+
+            return to_route('settings.pejabat-penandatangan');
         }
 
         DB::transaction(function () use ($pejabat) {
@@ -198,7 +211,8 @@ class PejabatController extends Controller
             ]);
         });
 
-        return to_route('settings.pejabat-penandatangan')
-            ->with('success', 'Data pejabat berhasil dihapus.');
+        Swal::success(['title' => 'Data pejabat berhasil dihapus']);
+
+        return to_route('settings.pejabat-penandatangan');
     }
 }
