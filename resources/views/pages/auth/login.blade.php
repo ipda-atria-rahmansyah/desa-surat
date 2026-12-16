@@ -8,7 +8,7 @@
 </head>
 <body class="app-login-page">
     <main class="app-login-card">
-
+        @include('sweetalert2::index')
         <div class="card border-1 shadow-sm rounded-3 px-5">
             <div class="card-body p-4">
                 <header class="text-center mb-4">
@@ -21,11 +21,11 @@
                 <form action="{{ route('login.store') }}" method="post" class="d-flex flex-column gap-3" novalidate>
                     @csrf
 
-                    @if ($errors->any())
+                    {{-- @if ($errors->any())
                         <div class="alert alert-danger py-2 px-3 small mb-0" role="alert">
                             Nama pengguna atau kata sandi salah.
                         </div>
-                    @endif
+                    @endif --}}
 
                     <div>
                         <label for="username" class="form-label small fw-semibold mb-1">Username</label>

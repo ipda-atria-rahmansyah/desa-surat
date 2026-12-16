@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use SweetAlert2\Laravel\Swal;
 
 class AuthController extends Controller
 {
@@ -25,6 +26,10 @@ class AuthController extends Controller
         $credentials = [...$request->validated(), 'is_active' => true];
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            Swal::error([
+                'title' => 'Login Gagal',
+            ]);
+
             return back()
                 ->withInput($request->only('username'))
                 ->withErrors(['username' => 'Nama pengguna atau kata sandi salah.']);
@@ -37,6 +42,9 @@ class AuthController extends Controller
             'activity' => 'LOGIN',
             'module' => 'Auth',
             'description' => 'Pengguna berhasil masuk ke aplikasi.',
+        ]);
+        Swal::success([
+            'title' => 'Login Berhasil.',
         ]);
 
         return redirect()->intended(route('dashboard'));
@@ -55,6 +63,10 @@ class AuthController extends Controller
 
         request()->session()->invalidate();
         request()->session()->regenerateToken();
+
+        Swal::success([
+            'title' => 'Logout Berhasil.',
+        ]);
 
         return redirect()->route('login');
     }
