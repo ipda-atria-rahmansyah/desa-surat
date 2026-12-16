@@ -33,7 +33,12 @@ class CreateWargaPageTest extends TestCase
         $user = User::factory()->operator()->create();
 
         $this->actingAs($user)->post(route('warga.store'), [])
-            ->assertSessionHasErrors(['nik', 'nama_lengkap', 'alamat']);
+            ->assertSessionHasErrors([
+                'nik', 'no_kk', 'nama_lengkap', 'tempat_lahir', 'tanggal_lahir',
+                'jenis_kelamin', 'alamat', 'rt', 'rw', 'kedusunan', 'shdk',
+                'agama', 'status_perkawinan', 'pendidikan_terakhir', 'pekerjaan',
+                'nama_ibu', 'nama_ayah',
+            ]);
     }
 
     public function test_invalid_nik_is_rejected(): void
@@ -94,8 +99,22 @@ class CreateWargaPageTest extends TestCase
     {
         return array_merge([
             'nik' => '3201010101010001',
+            'no_kk' => '3201010101010002',
             'nama_lengkap' => 'Budi Santoso',
+            'tempat_lahir' => 'Tasikmalaya',
+            'tanggal_lahir' => '1990-01-01',
+            'jenis_kelamin' => 'Laki-laki',
             'alamat' => 'Jl. Melati No. 12',
+            'rt' => '001',
+            'rw' => '002',
+            'kedusunan' => 'Gunajaya',
+            'shdk' => 'Kepala Keluarga',
+            'agama' => 'Islam',
+            'status_perkawinan' => 'Kawin',
+            'pendidikan_terakhir' => 'SMA/Sederajat',
+            'pekerjaan' => 'Petani',
+            'nama_ibu' => 'Siti Aminah',
+            'nama_ayah' => 'Joko Santoso',
         ], $overrides);
     }
 }

@@ -23,24 +23,5 @@
 @endsection
 
 @push('scripts')
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const form = document.querySelector('[data-warga-form]');
-        const nik = form?.querySelector('[name="nik"]');
-        const submit = form?.querySelector('[data-submit-warga]');
-
-        if (!form) return;
-
-        nik?.addEventListener('input', () => {
-            nik.value = nik.value.replace(/\D/g, '').slice(0, 16);
-        });
-
-        form.addEventListener('submit', () => {
-            if (!submit) return;
-
-            submit.disabled = true;
-            submit.querySelector('[data-submit-label]').textContent = 'Menyimpan...';
-        }, { once: true });
-    });
-</script>
+<script type="module" src="{{ Vite::asset('resources/js/warga-form.js') }}"></script>
 @endpush

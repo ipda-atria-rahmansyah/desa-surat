@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use SweetAlert2\Laravel\Swal;
 
 class WargaController extends Controller
 {
@@ -50,8 +51,11 @@ class WargaController extends Controller
             ]);
         });
 
-        return to_route('warga.index')
-            ->with('success', 'Data warga berhasil disimpan.');
+        Swal::success([
+            'title' => 'Data warga berhasil disimpan.',
+        ]);
+
+        return to_route('warga.index');
     }
 
     public function show(Warga $warga): View
@@ -95,8 +99,11 @@ class WargaController extends Controller
             ]);
         });
 
-        return to_route('warga.index')
-            ->with('success', 'Data warga berhasil diperbarui.');
+        Swal::success([
+            'title' => 'Data warga berhasil diperbarui.',
+        ]);
+
+        return to_route('warga.index');
     }
 
     public function toggleStatus(Warga $warga): RedirectResponse
@@ -127,13 +134,13 @@ class WargaController extends Controller
             ]);
         });
 
-        return to_route('warga.index')
-            ->with(
-                'success',
-                $warga->is_active
-                    ? 'Data warga berhasil diaktifkan.'
-                    : 'Data warga berhasil dinonaktifkan.'
-            );
+        Swal::success([
+            'title' => $warga->is_active
+                ? 'Data warga berhasil diaktifkan.'
+                : 'Data warga berhasil dinonaktifkan.',
+        ]);
+
+        return to_route('warga.index');
     }
 
     /**

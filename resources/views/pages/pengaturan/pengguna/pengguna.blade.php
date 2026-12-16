@@ -9,10 +9,6 @@
 
 @section('content')
 <div id="pengguna" class="app-pengaturan-page">
-    @if (session('success'))
-        <div class="alert alert-success" role="alert">{{ session('success') }}</div>
-    @endif
-
     <div class="mb-4">
         <h1 class="app-page-title fw-bold mb-2">Pengaturan Pengguna</h1>
         <p class="app-description mb-0">Kelola akun pengguna yang dapat mengakses sistem.</p>

@@ -108,7 +108,7 @@
         </header>
         <section class="app-content">
 
-        @if (session('success'))
+        {{-- @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
                 <i class="bi bi-check-circle-fill me-2"></i>
                 {{ session('success') }}
@@ -130,7 +130,9 @@
                 {{ session('warning') }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
             </div>
-        @endif
+        @endif --}}
+
+        @include('sweetalert2::index')
 
         @yield('content')
 

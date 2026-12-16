@@ -3,9 +3,14 @@
 namespace App\Http\Requests\Warga;
 
 use App\Models\Warga;
+use App\Rules\NotOnlyDashes;
+use App\Support\Warga\WargaFormOptions;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Memvalidasi seluruh input form Edit Data Warga sebelum pembaruan.
+ */
 class UpdateWargaRequest extends FormRequest
 {
     public function authorize(): bool
@@ -65,9 +70,10 @@ class UpdateWargaRequest extends FormRequest
                 'min:3',
                 'max:150',
                 "regex:/^[\pL\s\.\,\'\-]+$/u",
+                new NotOnlyDashes,
             ],
 
-            'no_kk' => ['nullable', 'string', 'digits:16'],
+            'no_kk' => ['required', 'string', 'digits:16'],
 
             'nik' => [
                 'required',
@@ -77,20 +83,20 @@ class UpdateWargaRequest extends FormRequest
                     ->ignore($warga->id_warga, 'id_warga'),
             ],
 
-            'tempat_lahir' => ['nullable', 'string', 'max:100'],
+            'tempat_lahir' => ['required', 'string', 'max:100', new NotOnlyDashes],
             'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
-            'jenis_kelamin' => ['nullable', 'string', 'max:20'],
-            'alamat' => ['nullable', 'string'],
-            'rt' => ['nullable', 'string', 'regex:/^\d{1,3}$/'],
-            'rw' => ['nullable', 'string', 'regex:/^\d{1,3}$/'],
-            'kedusunan' => ['nullable', 'string', 'max:100'],
-            'shdk' => ['nullable', 'string', 'max:50'],
-            'agama' => ['nullable', 'string', 'max:30'],
-            'status_perkawinan' => ['nullable', 'string', 'max:50'],
-            'pendidikan_terakhir' => ['nullable', 'string', 'max:100'],
-            'pekerjaan' => ['nullable', 'string', 'max:100'],
-            'nama_ibu' => ['nullable', 'string', 'max:150'],
-            'nama_ayah' => ['nullable', 'string', 'max:150'],
+            'jenis_kelamin' => ['required', 'string', 'max:20', Rule::in(WargaFormOptions::all()['jenis_kelamin']), new NotOnlyDashes],
+            'alamat' => ['required', 'string', 'max:255', new NotOnlyDashes],
+            'rt' => ['required', 'string', 'regex:/^\d{1,3}$/'],
+            'rw' => ['required', 'string', 'regex:/^\d{1,3}$/'],
+            'kedusunan' => ['required', 'string', 'max:100', Rule::in(WargaFormOptions::all()['kedusunan']), new NotOnlyDashes],
+            'shdk' => ['required', 'string', 'max:50', Rule::in(WargaFormOptions::all()['shdk']), new NotOnlyDashes],
+            'agama' => ['required', 'string', 'max:30', Rule::in(WargaFormOptions::all()['agama']), new NotOnlyDashes],
+            'status_perkawinan' => ['required', 'string', 'max:50', Rule::in(WargaFormOptions::all()['status_perkawinan']), new NotOnlyDashes],
+            'pendidikan_terakhir' => ['required', 'string', 'max:100', Rule::in(WargaFormOptions::all()['pendidikan_terakhir']), new NotOnlyDashes],
+            'pekerjaan' => ['required', 'string', 'max:100', new NotOnlyDashes],
+            'nama_ibu' => ['required', 'string', 'max:150', new NotOnlyDashes],
+            'nama_ayah' => ['required', 'string', 'max:150', new NotOnlyDashes],
         ];
     }
 

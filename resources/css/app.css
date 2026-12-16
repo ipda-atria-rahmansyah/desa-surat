@@ -358,6 +358,58 @@ body {
 .app-pengaturan-page .form-control,
 .app-pengaturan-page .form-select,
 .app-pengaturan-page .btn { font-size: 14px; }
+
+/*
+ * Switch status pejabat penandatangan: bentuk compact pada referensi tidak
+ * tersedia sebagai komponen Bootstrap, sehingga dibuat khusus untuk tabel
+ * pejabat tanpa mengubah perilaku form POST Admin-only.
+ */
+.app-pejabat-status-switch button {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+}
+
+.app-pejabat-status-switch button:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: 2px;
+}
+
+.app-pejabat-status-switch__track {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 34px;
+    height: 22px;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--app-border);
+    transition: background-color .15s ease-in-out;
+}
+
+.app-pejabat-status-switch__track.is-active {
+    background: var(--app-primary);
+}
+
+.app-pejabat-status-switch__knob {
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 2px rgb(27 43 34 / 18%);
+    transform: translateX(0);
+    transition: transform .15s ease-in-out;
+}
+
+.app-pejabat-status-switch__track.is-active .app-pejabat-status-switch__knob {
+    transform: translateX(12px);
+}
+
+.app-pejabat-status-switch__label {
+    color: var(--app-body-color);
+    font-size: 14px;
+}
 .app-pengaturan-page > .card .text-body-secondary { font-size: 13px; }
 
 /* Switch status pada tabel pengguna: indikator non-interaktif agar status tidak berubah tanpa aksi backend. */

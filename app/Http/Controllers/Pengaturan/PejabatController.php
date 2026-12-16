@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Pengaturan;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pengaturan\StorePejabatRequest;
+use App\Http\Requests\Pengaturan\TogglePejabatStatusRequest;
 use App\Http\Requests\Pengaturan\UpdatePejabatRequest;
 use App\Models\ActivityLog;
 use App\Models\Pejabat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use SweetAlert2\Laravel\Swal;
 
 /**
  * Menangani form tambah pejabat penandatangan pada area Pengaturan Admin.
@@ -71,8 +73,11 @@ class PejabatController extends Controller
             return $pejabat;
         });
 
-        return to_route('settings.pejabat-penandatangan')
-            ->with('success', 'Data pejabat berhasil disimpan.');
+        Swal::success([
+            'title' => 'Data pejabat berhasil disimpan.',
+        ]);
+
+        return to_route('settings.pejabat-penandatangan');
     }
 
     /**
@@ -110,8 +115,63 @@ class PejabatController extends Controller
             ]);
         });
 
-        return to_route('settings.pejabat-penandatangan')
-            ->with('success', 'Data pejabat berhasil diperbarui.');
+        Swal::success([
+            'title' => 'Data pejabat berhasil diperbarui.',
+        ]);
+
+        return to_route('settings.pejabat-penandatangan');
+    }
+
+    /**
+     * Membalik status aktif pejabat penandatangan secara aman.
+     *
+     * Banyak pejabat aktif diperbolehkan sesuai keputusan bisnis. Lock baris
+     * target mencegah dua request bersamaan membaca status lama yang sama.
+     *
+     * @param  TogglePejabatStatusRequest  $request  Request Admin tervalidasi.
+     * @param  Pejabat  $pejabat  Pejabat yang statusnya akan dibalik.
+     * @return RedirectResponse Kembali ke daftar pejabat dengan pesan hasil aksi.
+     */
+    public function toggleStatus(
+        TogglePejabatStatusRequest $request,
+        Pejabat $pejabat
+    ): RedirectResponse {
+        $newStatus = DB::transaction(function () use ($pejabat, $request): bool {
+            $target = Pejabat::query()
+                ->whereKey($pejabat->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $oldStatus = $target->status_aktif;
+            $newStatus = ! $oldStatus;
+
+            $target->update([
+                'status_aktif' => $newStatus,
+            ]);
+
+            ActivityLog::create([
+                'user_id' => $request->user()->getAuthIdentifier(),
+                'activity' => 'UPDATE',
+                'module' => 'pejabat',
+                'description' => ($newStatus ? 'Mengaktifkan' : 'Menonaktifkan')
+                    .' pejabat penandatangan: '.$target->nama_pejabat,
+                'record_id' => $target->getKey(),
+                'old_values' => [
+                    'status_aktif' => $oldStatus,
+                ],
+                'new_values' => [
+                    'status_aktif' => $newStatus,
+                ],
+            ]);
+
+            return $newStatus;
+        });
+
+        $message = 'Status pejabat berhasil '.($newStatus ? 'diaktifkan.' : 'dinonaktifkan.');
+
+        Swal::success(['title' => $message]);
+
+        return to_route('settings.pejabat-penandatangan');
     }
 
     /**
@@ -120,8 +180,11 @@ class PejabatController extends Controller
     public function destroy(Pejabat $pejabat): RedirectResponse
     {
         if ($pejabat->surat()->exists()) {
-            return to_route('settings.pejabat-penandatangan')
-                ->with('error', 'Pejabat tidak dapat dihapus karena sudah digunakan dalam surat. Silakan nonaktifkan pejabat tersebut.');
+            Swal::error([
+                'title' => 'Pejabat tidak dapat dihapus karena sudah digunakan dalam surat. Silakan nonaktifkan pejabat tersebut.',
+            ]);
+
+            return to_route('settings.pejabat-penandatangan');
         }
 
         DB::transaction(function () use ($pejabat) {
@@ -148,7 +211,8 @@ class PejabatController extends Controller
             ]);
         });
 
-        return to_route('settings.pejabat-penandatangan')
-            ->with('success', 'Data pejabat berhasil dihapus.');
+        Swal::success(['title' => 'Data pejabat berhasil dihapus']);
+
+        return to_route('settings.pejabat-penandatangan');
     }
 }
