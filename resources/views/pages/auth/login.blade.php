@@ -1,19 +1,29 @@
 <!doctype html>
 <html lang="id">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login - Sistem Surat Menyurat {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
+
 <body class="app-login-page">
     <main class="app-login-card">
         @include('sweetalert2::index')
         <div class="card border-1 shadow-sm rounded-3 px-5">
             <div class="card-body p-4">
                 <header class="text-center mb-4">
-                    <div class="app-login-emblem mx-auto mb-3" aria-hidden="true">
-                        <i class="bi bi-buildings-fill"></i>
+                    @php
+                        $desa = \App\Models\Desa::first();
+                    @endphp
+                    <div class="mx-auto mb-3" aria-hidden="true">
+                        @if ($desa && $desa->logo)
+                            <img src="{{ Storage::url($desa->logo) }}" alt="Logo {{ config('app.name') }}"
+                                style="width: 80px; height: 80px; object-fit: contain;">
+                        @else
+                            <i class="bi bi-buildings-fill fs-1"></i>
+                        @endif
                     </div>
                     <h1 class="app-login-title mb-1">{{ config('app.name') }}</h1>
                     <p class="app-login-subtitle mb-0">Sistem Surat Menyurat</p>
@@ -31,7 +41,9 @@
                         <label for="username" class="form-label small fw-semibold mb-1">Username</label>
                         <div class="app-login-input input-group">
                             <span class="input-group-text"><i class="bi bi-person"></i></span>
-                            <input id="username" type="text" name="username" value="{{ old('username') }}" class="form-control @error('username') is-invalid @enderror" placeholder="Masukkan username" autocomplete="username" required>
+                            <input id="username" type="text" name="username" value="{{ old('username') }}"
+                                class="form-control @error('username') is-invalid @enderror"
+                                placeholder="Masukkan username" autocomplete="username" required>
                         </div>
                     </div>
 
@@ -42,8 +54,11 @@
                         </div>
                         <div class="app-login-input input-group">
                             <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                            <input id="password" type="password" name="password" class="form-control @error('password') is-invalid @enderror" placeholder="Masukkan password" autocomplete="current-password" required>
-                            <button class="btn app-login-toggle" type="button" aria-label="Tampilkan password" aria-pressed="false">
+                            <input id="password" type="password" name="password"
+                                class="form-control @error('password') is-invalid @enderror"
+                                placeholder="Masukkan password" autocomplete="current-password" required>
+                            <button class="btn app-login-toggle" type="button" aria-label="Tampilkan password"
+                                aria-pressed="false">
                                 <i class="bi bi-eye-slash"></i>
                             </button>
                         </div>
@@ -66,4 +81,5 @@
 
     </main>
 </body>
+
 </html>
