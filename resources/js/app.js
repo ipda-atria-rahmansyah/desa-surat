@@ -5,6 +5,10 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import 'bootstrap';
+import Swal from 'sweetalert2';
+
+// Menyediakan SweetAlert2 dari bundel lokal agar konfirmasi tidak bergantung CDN.
+window.Swal = Swal;
 
 /**
  * Mengatur tombol tampil/sembunyi password pada form tambah pengguna.
@@ -31,6 +35,7 @@ import './warga-search';
 import './warga-export';
 import './arsip';
 import './letter-create';
+import './confirmations';
 
 const sidebarStorageKey = 'desa-surat.sidebar-mini';
 

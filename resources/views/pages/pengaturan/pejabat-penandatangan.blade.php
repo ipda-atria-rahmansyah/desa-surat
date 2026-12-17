@@ -107,7 +107,10 @@
                                     <form
                                         action="{{ route('settings.pejabat-penandatangan.destroy', $item) }}"
                                         method="POST"
-                                        onsubmit="return confirm('Yakin ingin menghapus pejabat {{ $item->nama_pejabat }}? Data yang sudah dihapus tidak dapat dikembalikan.');"
+                                        data-confirm-submit
+                                        data-confirm-title="Hapus pejabat?"
+                                        data-confirm-text="Data {{ $item->nama_pejabat }} akan dihapus dan tidak dapat dikembalikan."
+                                        data-confirm-button="Ya, hapus"
                                     >
                                         @csrf
                                         @method('DELETE')

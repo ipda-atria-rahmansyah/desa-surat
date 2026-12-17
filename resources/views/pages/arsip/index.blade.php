@@ -80,6 +80,7 @@
                             <th scope="col">Tanggal Surat</th>
                             <th scope="col">Nama Warga</th>
                             <th scope="col">Jenis Surat</th>
+                            <th scope="col">Dibuat Oleh</th>
                             <th scope="col" class="text-center">Status</th>
                             <th scope="col" class="text-center">Aksi</th>
                         </tr>
@@ -99,6 +100,7 @@
                                 <td>{{ $item->tanggal_surat?->translatedFormat('d M Y') ?? '-' }}</td>
                                 <td>{{ $item->warga?->nama_lengkap ?? '-' }}</td>
                                 <td>{{ $item->jenisSurat?->nama_jenis ?? '-' }}</td>
+                                <td>{{ $item->pembuat?->name ?? '-' }}</td>
                                 <td class="text-center">
                                     <x-status-badge :status="$item->status" />
                                     @if ($isDibatalkan)
@@ -183,7 +185,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td class="text-center text-muted py-4" colspan="7">Belum ada arsip surat.</td>
+                                <td class="text-center text-muted py-4" colspan="8">Belum ada arsip surat.</td>
                             </tr>
                         @endforelse
                     </tbody>

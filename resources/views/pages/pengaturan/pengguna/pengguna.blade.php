@@ -103,7 +103,10 @@
                                         <form action="{{ route('settings.pengguna.destroy', $user) }}"
                                             method="POST"
                                             class="d-inline"
-                                            onsubmit="return confirm('Yakin ingin menghapus akun {{ $user->username }}? Penghapusan tidak dapat dibatalkan.');">
+                                            data-confirm-submit
+                                            data-confirm-title="Hapus akun pengguna?"
+                                            data-confirm-text="Akun {{ $user->username }} akan dihapus dan tidak dapat dikembalikan."
+                                            data-confirm-button="Ya, hapus">
                                             @csrf
                                             @method('DELETE')
 

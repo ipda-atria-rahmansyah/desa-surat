@@ -59,7 +59,7 @@ class ModulePageController extends Controller
     {
         $filters = $request->validated();
         $query = Surat::query()
-            ->with(['warga', 'jenisSurat', 'pembatalan.user'])
+            ->with(['warga', 'jenisSurat','pembuat', 'pembatalan.user'])
             ->latest('tanggal_surat');
 
         if (($filters['q'] ?? '') !== '') {
