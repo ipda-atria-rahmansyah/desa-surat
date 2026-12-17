@@ -99,7 +99,10 @@
                     <div class="app-sidebar-user-role">{{ $userRole }}</div>
                 </div>
             </div>
-            <form method="post" action="{{ route('logout') }}">@csrf<button type="submit"
+            <form method="post" action="{{ route('logout') }}" data-confirm-submit
+                data-confirm-title="Keluar dari aplikasi?"
+                data-confirm-text="Sesi Anda akan diakhiri."
+                data-confirm-button="Ya, keluar">@csrf<button type="submit"
                     class="app-nav-link d-flex align-items-center gap-2 text-decoration-none border-0 bg-transparent w-100 text-start"
                     aria-label="Keluar" data-sidebar-label="Keluar" data-bs-toggle="tooltip" data-bs-placement="right"
                     title="Keluar"><i class="bi bi-box-arrow-left" aria-hidden="true"></i><span
@@ -165,7 +168,10 @@
                             <hr class="dropdown-divider">
                         </li>
                         <li>
-                            <form method="post" action="{{ route('logout') }}">@csrf<button
+                            <form method="post" action="{{ route('logout') }}" data-confirm-submit
+                                data-confirm-title="Keluar dari aplikasi?"
+                                data-confirm-text="Sesi Anda akan diakhiri."
+                                data-confirm-button="Ya, keluar">@csrf<button
                                     class="dropdown-item text-danger" type="submit"><i
                                         class="bi bi-box-arrow-right"></i>Keluar</button></form>
                         </li>

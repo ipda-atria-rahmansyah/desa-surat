@@ -64,9 +64,11 @@ class AuthController extends Controller
         request()->session()->invalidate();
         request()->session()->regenerateToken();
 
-        Swal::success([
-            'title' => 'Logout Berhasil.',
-        ]);
+        // Swal::success([
+        //     'title' => 'Logout Berhasil.',
+        // ]);
+        // Toast with pause on hover
+       
 
         return redirect()->route('login');
     }
