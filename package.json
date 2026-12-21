@@ -20,6 +20,6 @@
     },
     "dependencies": {
         "alpinejs": "^3.17.5",
-        "sweetalert2": "^11.26.3"
+        "sweetalert2": "^11.26.28"
     }
 }
