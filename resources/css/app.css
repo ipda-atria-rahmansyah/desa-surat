@@ -27,6 +27,27 @@
     --app-rekap-color-kelahiran: #2e9e57;
     --app-rekap-color-keterangan_umum: #8fd19e;
     --app-rekap-color-pindah: #c9d3cd;
+    /* Palet rekap 20 warna; index setelahnya memakai HSL deterministik. */
+    --app-rekap-palette-0: #0b5d2e;
+    --app-rekap-palette-1: #2e9e57;
+    --app-rekap-palette-2: #8fd19e;
+    --app-rekap-palette-3: #c9d3cd;
+    --app-rekap-palette-4: #0b3d91;
+    --app-rekap-palette-5: #3b82d6;
+    --app-rekap-palette-6: #f2a413;
+    --app-rekap-palette-7: #7b4bd6;
+    --app-rekap-palette-8: #b42318;
+    --app-rekap-palette-9: #d97706;
+    --app-rekap-palette-10: #087f5b;
+    --app-rekap-palette-11: #6741d9;
+    --app-rekap-palette-12: #a61e4d;
+    --app-rekap-palette-13: #1864ab;
+    --app-rekap-palette-14: #5f3dc4;
+    --app-rekap-palette-15: #862e9c;
+    --app-rekap-palette-16: #2b8a3e;
+    --app-rekap-palette-17: #e8590c;
+    --app-rekap-palette-18: #0c8599;
+    --app-rekap-palette-19: #c2255c;
     --app-sidebar-width: 256px;
     --app-sidebar-width-mini: 72px;
     --app-topbar-height: 56px;
@@ -624,39 +645,46 @@ body {
     .app-login-help { padding: 13px 14px; font-size: 13px; }
 }
 
-/* Komponen khusus rekap: grafik pie dan batang tidak tersedia di Bootstrap. */
 .app-rekap-page { min-width: 0; }
-.app-rekap-control { min-width: 150px; }
-.app-rekap-pie { width: 160px; height: 160px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: conic-gradient(var(--app-rekap-pie, var(--app-primary-soft))); }
-.app-rekap-pie-hole { width: 58%; height: 58%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: white; }
+.app-rekap-pie { width: 160px; height: 160px; flex: 0 0 auto; }
+.app-rekap-svg-wrap { width: 160px; height: 160px; position: relative; }
+.app-rekap-pie-hole { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .app-rekap-pie-hole strong { font-size: 20px; }
 .app-rekap-pie-hole small { color: var(--app-text-muted); }
+.app-rekap-donut-track { stroke: var(--app-border); stroke-width: 8; }
+.app-rekap-donut-segment { stroke: var(--app-primary); stroke-width: 8; }
 .app-rekap-legend { min-width: 220px; }
 .app-rekap-swatch { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 50%; }
-.app-rekap-swatch--kematian { background: var(--app-rekap-color-kematian); }
-.app-rekap-swatch--kelahiran { background: var(--app-rekap-color-kelahiran); }
-.app-rekap-swatch--keterangan_umum { background: var(--app-rekap-color-keterangan_umum); }
-.app-rekap-swatch--pindah { background: var(--app-rekap-color-pindah); }
+/* Palet berindeks dipakai bersama oleh segmen SVG dan swatch legend rekap. */
+.app-rekap-color-0 { --app-rekap-color: var(--app-rekap-palette-0); }
+.app-rekap-color-1 { --app-rekap-color: var(--app-rekap-palette-1); }
+.app-rekap-color-2 { --app-rekap-color: var(--app-rekap-palette-2); }
+.app-rekap-color-3 { --app-rekap-color: var(--app-rekap-palette-3); }
+.app-rekap-color-4 { --app-rekap-color: var(--app-rekap-palette-4); }
+.app-rekap-color-5 { --app-rekap-color: var(--app-rekap-palette-5); }
+.app-rekap-color-6 { --app-rekap-color: var(--app-rekap-palette-6); }
+.app-rekap-color-7 { --app-rekap-color: var(--app-rekap-palette-7); }
+.app-rekap-color-8 { --app-rekap-color: var(--app-rekap-palette-8); }
+.app-rekap-color-9 { --app-rekap-color: var(--app-rekap-palette-9); }
+.app-rekap-color-10 { --app-rekap-color: var(--app-rekap-palette-10); }
+.app-rekap-color-11 { --app-rekap-color: var(--app-rekap-palette-11); }
+.app-rekap-color-12 { --app-rekap-color: var(--app-rekap-palette-12); }
+.app-rekap-color-13 { --app-rekap-color: var(--app-rekap-palette-13); }
+.app-rekap-color-14 { --app-rekap-color: var(--app-rekap-palette-14); }
+.app-rekap-color-15 { --app-rekap-color: var(--app-rekap-palette-15); }
+.app-rekap-color-16 { --app-rekap-color: var(--app-rekap-palette-16); }
+.app-rekap-color-17 { --app-rekap-color: var(--app-rekap-palette-17); }
+.app-rekap-color-18 { --app-rekap-color: var(--app-rekap-palette-18); }
+.app-rekap-color-19 { --app-rekap-color: var(--app-rekap-palette-19); }
+.app-rekap-color-dynamic {
+    --app-rekap-color: hsl(var(--app-rekap-dynamic-hue) 68% 45%);
+}
+.app-rekap-swatch { background: var(--app-rekap-color); }
+.app-rekap-donut-segment { stroke: var(--app-rekap-color); }
 .app-rekap-months { min-height: 190px; }
 .app-rekap-bar { width: min(48px, 100%); min-height: 12px; border-radius: 6px 6px 0 0; background: var(--app-primary); }
-.app-rekap-progress { width: 120px; height: 8px; }
-
-/* Komponen khusus rekap: grafik pie dan batang tidak tersedia di Bootstrap. */
-.app-rekap-page { min-width: 0; }
-.app-rekap-control { min-width: 150px; }
-.app-rekap-pie { width: 160px; height: 160px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: conic-gradient(var(--app-rekap-pie, var(--app-primary-soft))); }
-.app-rekap-pie-hole { width: 58%; height: 58%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: white; }
-.app-rekap-pie-hole strong { font-size: 20px; }
-.app-rekap-pie-hole small { color: var(--app-text-muted); }
-.app-rekap-legend { min-width: 220px; }
-.app-rekap-swatch { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 50%; }
-.app-rekap-swatch--kematian { background: var(--app-rekap-color-kematian); }
-.app-rekap-swatch--kelahiran { background: var(--app-rekap-color-kelahiran); }
-.app-rekap-swatch--keterangan_umum { background: var(--app-rekap-color-keterangan_umum); }
-.app-rekap-swatch--pindah { background: var(--app-rekap-color-pindah); }
-.app-rekap-months { min-height: 190px; }
-.app-rekap-bar { width: min(48px, 100%); min-height: 12px; border-radius: 6px 6px 0 0; background: var(--app-primary); }
-.app-rekap-progress { width: 120px; height: 8px; }
+.app-rekap-bar--empty { opacity: .3; }
+.app-rekap-bar--highest { background: var(--app-primary); }
 /* Switch Status Warga */
 .app-warga-table .form-check-input {
     width: 2.4rem;

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Rekap;
 
+use App\Models\KategoriSurat;
 use App\Models\Surat;
 use App\Models\User;
 use App\Models\Warga;
@@ -105,6 +106,31 @@ class RekapitulasiSuratPageTest extends TestCase
             ->assertSee('1');
     }
 
+    /** Warna donut mengikuti index kategori master dan tetap sama setelah filter diterapkan. */
+    public function test_rekap_donut_colors_are_stable_by_category_index(): void
+    {
+        $user = User::factory()->operator()->create();
+        $year = now('Asia/Jakarta')->year;
+
+        foreach (range(1, 21) as $index) {
+            KategoriSurat::factory()->create([
+                'nama_kategori' => "Kategori {$index}",
+                'kode_nomor' => "KAT{$index}",
+            ]);
+        }
+
+        $service = app(RekapData::class);
+        $all = $service->all(['tahun' => $year, 'periode' => 'semua', 'persentase' => 'semua']);
+        $filtered = $service->all(['tahun' => $year, 'kategori' => '1', 'periode' => 'semua', 'persentase' => 'semua']);
+
+        $this->assertSame(0, $all['donutSegments']->first()['colorIndex']);
+        $this->assertSame(20, $all['donutSegments']->last()['colorIndex']);
+        $this->assertSame(
+            $all['donutSegments']->pluck('colorIndex')->all(),
+            $filtered['donutSegments']->pluck('colorIndex')->all(),
+        );
+    }
+
     /** Filter tahun, periode, persentase, dan kondisi total nol diproses server-side. */
     public function test_rekap_filters_year_period_and_percentage_boundaries(): void
     {
@@ -191,5 +217,53 @@ class RekapitulasiSuratPageTest extends TestCase
             ->assertSee('Surat Kelahiran')
             ->assertSee('Surat Keterangan Umum')
             ->assertSee('Surat Pindah');
+    }
+
+    /** Filter opsional yang hilang atau kosong tidak boleh meneruskan null ke agregasi. */
+    public function test_rekap_page_accepts_missing_and_empty_optional_filters(): void
+    {
+        $user = User::factory()->operator()->create();
+        $fields = ['kategori', 'tanggal_mulai', 'tanggal_selesai', 'tahun', 'periode', 'persentase'];
+
+        $queries = [[]];
+        foreach ($fields as $field) {
+            $queries[] = [$field => ''];
+            $queries[] = array_fill_keys(array_values(array_diff($fields, [$field])), '');
+        }
+
+        foreach ($queries as $query) {
+            $this->actingAs($user)->get(route('rekap.index', $query))->assertOk();
+        }
+    }
+
+    /** Ekspor CSV memakai kontrak filter yang sama saat URL bersih atau parameter kosong. */
+    public function test_rekap_csv_accepts_missing_and_empty_optional_filters(): void
+    {
+        $user = User::factory()->operator()->create();
+
+        foreach ([[], ['persentase' => ''], ['periode' => ''], ['kategori' => ''], ['tahun' => '']] as $query) {
+            $this->actingAs($user)
+                ->get(route('rekap.export', $query))
+                ->assertOk()
+                ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        }
+    }
+
+    /** Nilai filter yang tidak valid ditolak dengan validasi 422/redirect, bukan TypeError 500. */
+    public function test_invalid_rekap_filters_do_not_produce_server_error(): void
+    {
+        $user = User::factory()->operator()->create();
+
+        foreach ([
+            ['persentase' => 'abc'],
+            ['periode' => 'xyz'],
+            ['tahun' => 'abcd'],
+        ] as $query) {
+            $this->actingAs($user)
+                ->get(route('rekap.index', $query))
+                ->assertRedirect();
+        }
+
+        $this->actingAs($user)->get(route('rekap.index', ['kategori' => '9999']))->assertOk();
     }
 }

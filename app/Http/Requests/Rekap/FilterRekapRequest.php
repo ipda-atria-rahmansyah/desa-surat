@@ -7,8 +7,8 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Memvalidasi filter lama dan filter baru pada halaman Rekapitulasi Surat.
  *
- * Request ini membatasi kategori pada empat kategori resmi sistem dan
- * memastikan rentang tanggal dapat diproses aman oleh controller.
+ * Kategori ID diverifikasi kembali oleh RekapData; key legacy dan ID unknown
+ * dinormalisasi menjadi semua agar URL lama tidak menghasilkan error 500.
  */
 class FilterRekapRequest extends FormRequest
 {
@@ -25,14 +25,46 @@ class FilterRekapRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        // Default eksplisit menjaga kontrak filter agar controller dan RekapData
+        // tidak menerima null ketika URL bersih atau input select kosong.
         $this->merge([
-            'kategori' => is_string($this->kategori) ? trim($this->kategori) : $this->kategori,
+            'kategori' => $this->normalizedString('kategori', 'semua'),
             'tanggal_mulai' => is_string($this->tanggal_mulai) ? trim($this->tanggal_mulai) : $this->tanggal_mulai,
             'tanggal_selesai' => is_string($this->tanggal_selesai) ? trim($this->tanggal_selesai) : $this->tanggal_selesai,
             'tahun' => is_string($this->tahun) ? trim($this->tahun) : $this->tahun,
-            'periode' => is_string($this->periode) ? trim($this->periode) : $this->periode,
-            'persentase' => is_string($this->persentase) ? trim($this->persentase) : $this->persentase,
+            'periode' => $this->normalizedString('periode', 'semua'),
+            'persentase' => $this->normalizedString('persentase', 'semua'),
         ]);
+    }
+
+    /**
+     * Menyediakan filter tervalidasi dengan key string yang selalu ada.
+     *
+     * @return array<string, mixed> Filter siap pakai untuk halaman dan CSV.
+     */
+    public function filters(): array
+    {
+        $filters = $this->validated();
+
+        return array_merge([
+            'kategori' => 'semua',
+            'periode' => 'semua',
+            'persentase' => 'semua',
+        ], $filters);
+    }
+
+    /**
+     * Menghasilkan filter string siap validasi dengan default yang konsisten.
+     *
+     * @param  string  $field  Nama parameter query yang dibaca.
+     * @param  string  $default  Nilai default untuk parameter kosong atau hilang.
+     * @return string Nilai filter yang selalu bertipe string.
+     */
+    private function normalizedString(string $field, string $default): string
+    {
+        $value = $this->input($field);
+
+        return is_string($value) && trim($value) !== '' ? trim($value) : $default;
     }
 
     /**
@@ -43,9 +75,9 @@ class FilterRekapRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'kategori' => ['nullable', 'in:kematian,kelahiran,keterangan_umum,pindah'],
-            'tanggal_mulai' => ['nullable', 'date'],
-            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'kategori' => ['nullable', 'string', 'max:50'],
+            'tanggal_mulai' => ['nullable', 'date_format:Y-m-d'],
+            'tanggal_selesai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tanggal_mulai'],
             'tahun' => ['nullable', 'integer', 'digits:4'],
             'periode' => ['nullable', 'in:semua,bulan_ini,tiga_bulan,tahun_ini'],
             'persentase' => ['nullable', 'in:semua,tinggi,sedang,rendah'],
@@ -60,9 +92,9 @@ class FilterRekapRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'kategori.in' => 'Kategori surat tidak valid.',
-            'tanggal_mulai.date' => 'Tanggal mulai tidak valid.',
-            'tanggal_selesai.date' => 'Tanggal selesai tidak valid.',
+            'kategori.string' => 'Kategori surat tidak valid.',
+            'tanggal_mulai.date_format' => 'Tanggal mulai harus berformat tanggal yang valid.',
+            'tanggal_selesai.date_format' => 'Tanggal selesai harus berformat tanggal yang valid.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
             'tahun.integer' => 'Tahun tidak valid.',
             'tahun.digits' => 'Tahun harus terdiri dari 4 angka.',
