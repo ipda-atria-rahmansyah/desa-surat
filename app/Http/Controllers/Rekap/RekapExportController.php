@@ -23,7 +23,7 @@ class RekapExportController
      */
     public function __invoke(ExportRekapRequest $request, RekapData $rekapData): StreamedResponse
     {
-        $filters = $request->validated();
+        $filters = $request->filters();
         $data = $rekapData->all($filters);
         $filename = 'rekapitulasi-surat-'.($filters['tahun'] ?? now('Asia/Jakarta')->year).'.csv';
 
