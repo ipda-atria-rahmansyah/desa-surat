@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Rekap;
 
+use App\Models\KategoriSurat;
 use App\Models\Surat;
 use App\Models\User;
 use App\Models\Warga;
@@ -103,6 +104,31 @@ class RekapitulasiSuratPageTest extends TestCase
             ->assertOk()
             ->assertSee('Grafik Surat per Bulan')
             ->assertSee('1');
+    }
+
+    /** Warna donut mengikuti index kategori master dan tetap sama setelah filter diterapkan. */
+    public function test_rekap_donut_colors_are_stable_by_category_index(): void
+    {
+        $user = User::factory()->operator()->create();
+        $year = now('Asia/Jakarta')->year;
+
+        foreach (range(1, 21) as $index) {
+            KategoriSurat::factory()->create([
+                'nama_kategori' => "Kategori {$index}",
+                'kode_nomor' => "KAT{$index}",
+            ]);
+        }
+
+        $service = app(RekapData::class);
+        $all = $service->all(['tahun' => $year, 'periode' => 'semua', 'persentase' => 'semua']);
+        $filtered = $service->all(['tahun' => $year, 'kategori' => '1', 'periode' => 'semua', 'persentase' => 'semua']);
+
+        $this->assertSame(0, $all['donutSegments']->first()['colorIndex']);
+        $this->assertSame(20, $all['donutSegments']->last()['colorIndex']);
+        $this->assertSame(
+            $all['donutSegments']->pluck('colorIndex')->all(),
+            $filtered['donutSegments']->pluck('colorIndex')->all(),
+        );
     }
 
     /** Filter tahun, periode, persentase, dan kondisi total nol diproses server-side. */

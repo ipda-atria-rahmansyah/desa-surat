@@ -27,6 +27,27 @@
     --app-rekap-color-kelahiran: #2e9e57;
     --app-rekap-color-keterangan_umum: #8fd19e;
     --app-rekap-color-pindah: #c9d3cd;
+    /* Palet rekap 20 warna; index setelahnya memakai HSL deterministik. */
+    --app-rekap-palette-0: #0b5d2e;
+    --app-rekap-palette-1: #2e9e57;
+    --app-rekap-palette-2: #8fd19e;
+    --app-rekap-palette-3: #c9d3cd;
+    --app-rekap-palette-4: #0b3d91;
+    --app-rekap-palette-5: #3b82d6;
+    --app-rekap-palette-6: #f2a413;
+    --app-rekap-palette-7: #7b4bd6;
+    --app-rekap-palette-8: #b42318;
+    --app-rekap-palette-9: #d97706;
+    --app-rekap-palette-10: #087f5b;
+    --app-rekap-palette-11: #6741d9;
+    --app-rekap-palette-12: #a61e4d;
+    --app-rekap-palette-13: #1864ab;
+    --app-rekap-palette-14: #5f3dc4;
+    --app-rekap-palette-15: #862e9c;
+    --app-rekap-palette-16: #2b8a3e;
+    --app-rekap-palette-17: #e8590c;
+    --app-rekap-palette-18: #0c8599;
+    --app-rekap-palette-19: #c2255c;
     --app-sidebar-width: 256px;
     --app-sidebar-width-mini: 72px;
     --app-topbar-height: 56px;
@@ -635,14 +656,31 @@ body {
 .app-rekap-legend { min-width: 220px; }
 .app-rekap-swatch { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 50%; }
 /* Palet berindeks dipakai bersama oleh segmen SVG dan swatch legend rekap. */
-.app-rekap-color-0 { background: var(--app-donut-people); stroke: var(--app-donut-people); }
-.app-rekap-color-1 { background: var(--app-donut-business); stroke: var(--app-donut-business); }
-.app-rekap-color-2 { background: var(--app-donut-welfare); stroke: var(--app-donut-welfare); }
-.app-rekap-color-3 { background: var(--app-donut-other); stroke: var(--app-donut-other); }
-.app-rekap-color-4 { background: var(--app-primary-dark); stroke: var(--app-primary-dark); }
-.app-rekap-color-5 { background: var(--app-stat-blue); stroke: var(--app-stat-blue); }
-.app-rekap-color-6 { background: var(--app-stat-orange); stroke: var(--app-stat-orange); }
-.app-rekap-color-7 { background: var(--app-stat-purple); stroke: var(--app-stat-purple); }
+.app-rekap-color-0 { --app-rekap-color: var(--app-rekap-palette-0); }
+.app-rekap-color-1 { --app-rekap-color: var(--app-rekap-palette-1); }
+.app-rekap-color-2 { --app-rekap-color: var(--app-rekap-palette-2); }
+.app-rekap-color-3 { --app-rekap-color: var(--app-rekap-palette-3); }
+.app-rekap-color-4 { --app-rekap-color: var(--app-rekap-palette-4); }
+.app-rekap-color-5 { --app-rekap-color: var(--app-rekap-palette-5); }
+.app-rekap-color-6 { --app-rekap-color: var(--app-rekap-palette-6); }
+.app-rekap-color-7 { --app-rekap-color: var(--app-rekap-palette-7); }
+.app-rekap-color-8 { --app-rekap-color: var(--app-rekap-palette-8); }
+.app-rekap-color-9 { --app-rekap-color: var(--app-rekap-palette-9); }
+.app-rekap-color-10 { --app-rekap-color: var(--app-rekap-palette-10); }
+.app-rekap-color-11 { --app-rekap-color: var(--app-rekap-palette-11); }
+.app-rekap-color-12 { --app-rekap-color: var(--app-rekap-palette-12); }
+.app-rekap-color-13 { --app-rekap-color: var(--app-rekap-palette-13); }
+.app-rekap-color-14 { --app-rekap-color: var(--app-rekap-palette-14); }
+.app-rekap-color-15 { --app-rekap-color: var(--app-rekap-palette-15); }
+.app-rekap-color-16 { --app-rekap-color: var(--app-rekap-palette-16); }
+.app-rekap-color-17 { --app-rekap-color: var(--app-rekap-palette-17); }
+.app-rekap-color-18 { --app-rekap-color: var(--app-rekap-palette-18); }
+.app-rekap-color-19 { --app-rekap-color: var(--app-rekap-palette-19); }
+.app-rekap-color-dynamic {
+    --app-rekap-color: hsl(var(--app-rekap-dynamic-hue) 68% 45%);
+}
+.app-rekap-swatch { background: var(--app-rekap-color); }
+.app-rekap-donut-segment { stroke: var(--app-rekap-color); }
 .app-rekap-months { min-height: 190px; }
 .app-rekap-bar { width: min(48px, 100%); min-height: 12px; border-radius: 6px 6px 0 0; background: var(--app-primary); }
 .app-rekap-bar--empty { opacity: .3; }

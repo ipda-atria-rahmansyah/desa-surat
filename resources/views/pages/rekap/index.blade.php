@@ -15,7 +15,7 @@
                 @if (request('kategori', 'semua') !== 'semua' || request('tanggal_mulai') || request('tanggal_selesai'))
                     <p class="small text-body-secondary mb-0 mt-1">
                         Menampilkan:
-                        {{ request('kategori', 'semua') === 'semua' ? 'Semua Kategori' : ($categories->firstWhere('id_kategori_surat', (int) request('kategori'))?->nama_kategori ?? 'Semua Kategori') }}{{ request('tanggal_mulai') || request('tanggal_selesai') ? ', ' . (request('tanggal_mulai') ?: 'awal periode') . ' sampai ' . (request('tanggal_selesai') ?: 'hari ini') : '' }}
+                        {{ request('kategori', 'semua') === 'semua' ? 'Semua Kategori' : $categories->firstWhere('id_kategori_surat', (int) request('kategori'))?->nama_kategori ?? 'Semua Kategori' }}{{ request('tanggal_mulai') || request('tanggal_selesai') ? ', ' . (request('tanggal_mulai') ?: 'awal periode') . ' sampai ' . (request('tanggal_selesai') ?: 'hari ini') : '' }}
                     </p>
                 @endif
             </div>
@@ -66,12 +66,12 @@
         {{-- Kartu Statistik --}}
         <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 mb-3">
             <div class="col">
-                <x-stat-card label="Total Surat" :value="$total" note="Dalam periode"
-                    icon="bi-file-earmark-text-fill" tone="green" />
+                <x-stat-card label="Total Surat" :value="$total" note="Dalam periode" icon="bi-file-earmark-text-fill"
+                    tone="green" />
             </div>
             <div class="col">
-                <x-stat-card label="Surat untuk Warga" :value="$suratUntukWarga" note="Memiliki data warga"
-                    icon="bi-people-fill" tone="blue" />
+                <x-stat-card label="Surat untuk Warga" :value="$suratUntukWarga" note="Memiliki data warga" icon="bi-people-fill"
+                    tone="blue" />
             </div>
             {{--
             <div class="col">
@@ -92,30 +92,40 @@
                 <div class="card app-card h-100">
                     <div class="card-body">
                         <h2 class="app-card-title fw-semibold mb-3">
-                            <i class="bi bi-pie-chart-fill text-primary me-2" aria-hidden="true"></i>Grafik Surat per Kategori
+                            <i class="bi bi-pie-chart-fill text-primary me-2" aria-hidden="true"></i>Grafik Surat per
+                            Kategori
                         </h2>
-                        <div class="app-rekap-pie-wrap d-flex flex-column flex-md-row align-items-center justify-content-center gap-4">
-                            <div class="app-rekap-svg-wrap position-relative d-inline-flex align-items-center justify-content-center flex-shrink-0">
+                        <div
+                            class="app-rekap-pie-wrap d-flex flex-column flex-md-row align-items-center justify-content-center gap-4">
+                            <div
+                                class="app-rekap-svg-wrap position-relative d-inline-flex align-items-center justify-content-center flex-shrink-0">
                                 <svg class="app-rekap-pie" viewBox="0 0 42 42" role="img"
                                     aria-label="Donut jumlah surat per kategori">
                                     <circle class="app-rekap-donut-track" cx="21" cy="21" r="15.9155"
                                         fill="none" pathLength="100" />
-                                    <circle class="app-rekap-donut-segment app-rekap-color-0" cx="21" cy="21"
-                                        r="15.9155" fill="none" pathLength="100"
-                                        stroke-dasharray="{{ $total > 0 ? 100 : 0 }} 100" stroke-dashoffset="0" />
+                                    @foreach ($donutSegments as $segment)
+                                        <circle
+                                            class="app-rekap-donut-segment app-rekap-color-{{ $segment['colorIndex'] }}{{ $segment['colorIndex'] >= 20 ? ' app-rekap-color-dynamic' : '' }}"
+                                            @if ($segment['colorIndex'] >= 20) style="--app-rekap-dynamic-hue: {{ $segment['hue'] }}deg;" @endif
+                                            cx="21" cy="21" r="15.9155" fill="none" pathLength="100"
+                                            stroke-dasharray="{{ $segment['percentage'] }} {{ 100 - $segment['percentage'] }}"
+                                            stroke-dashoffset="{{ $segment['offset'] }}" />
+                                    @endforeach
                                 </svg>
-                                <div class="app-rekap-pie-hole position-absolute top-50 start-50 translate-middle d-flex flex-column align-items-center justify-content-center text-center pe-none">
+                                <div
+                                    class="app-rekap-pie-hole position-absolute top-50 start-50 translate-middle d-flex flex-column align-items-center justify-content-center text-center pe-none">
                                     <strong class="lh-1">{{ $total }}</strong>
                                     <small class="text-muted">Total Surat</small>
                                 </div>
                             </div>
                             <ul class="list-unstyled app-rekap-legend mb-0">
-                                @foreach ($categories as $category)
-                                    @php($item = $detail->firstWhere('id', $category->getKey()))
+                                @foreach ($donutSegments as $segment)
                                     <li class="d-flex align-items-center gap-2 mb-2">
-                                        <span class="app-rekap-swatch app-rekap-color-{{ $loop->index % 8 }}"></span>
-                                        <span class="flex-grow-1">{{ $category->nama_kategori }}</span>
-                                        <strong>{{ $item['jumlah'] ?? 0 }}</strong>
+                                        <span
+                                            class="app-rekap-swatch app-rekap-color-{{ $segment['colorIndex'] }}{{ $segment['colorIndex'] >= 20 ? ' app-rekap-color-dynamic' : '' }}"
+                                            @if ($segment['colorIndex'] >= 20) style="--app-rekap-dynamic-hue: {{ $segment['hue'] }}deg;" @endif></span>
+                                        <span class="flex-grow-1">{{ $segment['label'] }}</span>
+                                        <strong>{{ $segment['jumlah'] }}</strong>
                                     </li>
                                 @endforeach
                             </ul>
@@ -130,7 +140,8 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center mb-4">
                             <h2 class="app-card-title fw-semibold mb-0">
-                                <i class="bi bi-bar-chart-line-fill text-primary me-2" aria-hidden="true"></i>Grafik Surat per Bulan
+                                <i class="bi bi-bar-chart-line-fill text-primary me-2" aria-hidden="true"></i>Grafik Surat
+                                per Bulan
                             </h2>
                             <form method="get" action="{{ route('rekap.index') }}"
                                 class="d-inline-flex align-items-center" novalidate>
@@ -147,18 +158,21 @@
                             </form>
                         </div>
                         <div class="app-rekap-months d-flex align-items-end justify-content-around gap-2">
+                            @php($maxJumlah = max($monthly->max('jumlah') ?? 0, 1))
                             @forelse ($monthly as $month)
+                                @php($barHeight = $month['jumlah'] > 0 ? max(12, (int) (($month['jumlah'] / $maxJumlah) * 140)) : 4)
                                 <div class="d-flex flex-column align-items-center gap-1 flex-fill">
                                     <strong>{{ $month['jumlah'] }}</strong>
                                     <span
                                         class="app-rekap-bar {{ $month['jumlah'] === 0 ? 'app-rekap-bar--empty' : ($month['tinggi'] ? 'app-rekap-bar--highest' : '') }}"
-                                        data-height="{{ $month['jumlah'] > 0 ? max(12, (int) (($month['jumlah'] / max($monthly->max('jumlah'), 1)) * 140)) : 12 }}"
+                                        style="height: {{ $barHeight }}px;"
                                         aria-label="{{ $month['label'] }}: {{ $month['jumlah'] }} surat"
                                         title="{{ $month['label'] }}: {{ $month['jumlah'] }} surat"></span>
                                     <small>{{ $month['label'] }}</small>
                                 </div>
                             @empty
-                                <span class="text-body-secondary py-5">Belum ada data surat pada periode yang dipilih.</span>
+                                <span class="text-body-secondary py-5">Belum ada data surat pada periode yang
+                                    dipilih.</span>
                             @endforelse
                         </div>
                     </div>

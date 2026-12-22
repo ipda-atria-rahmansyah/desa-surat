@@ -16,6 +16,9 @@ use Illuminate\Support\Collection;
  */
 class RekapData
 {
+    /** @var int Jumlah warna statis sebelum fallback HSL dipakai. */
+    private const STATIC_COLOR_COUNT = 20;
+
     /** @var array<string, string> Pemetaan key lama ke nama master untuk kompatibilitas URL. */
     private const LEGACY_CATEGORY_NAMES = [
         'kematian' => 'Surat Kematian',
@@ -58,6 +61,7 @@ class RekapData
         return [
             'categories' => $categories,
             'detail' => $detail,
+            'donutSegments' => $this->donutSegments($categories, $globalRows, $total),
             'total' => $total,
             'monthly' => $this->monthly($selectedYear, $globalFilters, $globalPeriod),
             'years' => $this->years(),
@@ -265,6 +269,50 @@ class RekapData
 
             return $row;
         })->filter(fn (array $row): bool => $this->matchesPercentage($row['persentase'], $percentageFilter))->values();
+    }
+
+    /**
+     * Membentuk segmen donut dari urutan kategori master, bukan dari data filter.
+     * Dengan begitu warna kategori tidak berubah ketika jumlah/periode surat berubah.
+     *
+     * @param  Collection<int, KategoriSurat>  $categories  Kategori terurut berdasarkan ID.
+     * @param  Collection<int, array<string, mixed>>  $rows  Jumlah global per kategori.
+     * @param  int  $total  Total surat untuk menghitung panjang segmen.
+     * @return Collection<int, array<string, mixed>> Segmen donut dengan offset kumulatif.
+     */
+    private function donutSegments(Collection $categories, Collection $rows, int $total): Collection
+    {
+        $offset = 0.0;
+
+        return $categories->map(function (KategoriSurat $category, int $index) use ($rows, $total, &$offset): array {
+            $row = $rows->firstWhere('id', $category->getKey());
+            $jumlah = (int) ($row['jumlah'] ?? 0);
+            $percentage = $total > 0 ? ($jumlah / $total) * 100 : 0.0;
+            $segment = [
+                'id' => $category->getKey(),
+                'label' => $category->nama_kategori,
+                'jumlah' => $jumlah,
+                'colorIndex' => $index,
+                'hue' => $this->dynamicHue($index),
+                'percentage' => round($percentage, 4),
+                'offset' => round(-$offset, 4),
+            ];
+            $offset += $percentage;
+
+            return $segment;
+        });
+    }
+
+    /**
+     * Menghasilkan hue deterministik untuk kategori setelah palet statis habis.
+     * Golden-angle spacing menghindari warna berdekatan selama jumlah kategori bertambah.
+     *
+     * @param  int  $index  Index kategori mulai dari nol.
+     * @return int Hue HSL dalam rentang 0 sampai 359.
+     */
+    private function dynamicHue(int $index): int
+    {
+        return (int) fmod(($index - self::STATIC_COLOR_COUNT) * 137.508, 360);
     }
 
     /** @param array<string, mixed> $filters @param array{start: Carbon, end: Carbon} $period @param int $total @return float */

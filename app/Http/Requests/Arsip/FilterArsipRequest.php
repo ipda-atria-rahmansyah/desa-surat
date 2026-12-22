@@ -34,6 +34,24 @@ class FilterArsipRequest extends FormRequest
     }
 
     /**
+     * Menyediakan filter arsip yang sudah tervalidasi untuk controller.
+     *
+     * Nilai default membuat controller tetap menerima struktur filter yang
+     * konsisten ketika parameter query tidak dikirim oleh pengguna.
+     *
+     * @return array<string, mixed> Filter arsip siap digunakan pada query.
+     */
+    public function filters(): array
+    {
+        return array_merge([
+            'q' => '',
+            'tanggal_mulai' => '',
+            'tanggal_selesai' => '',
+            'status' => '',
+        ], $this->validated());
+    }
+
+    /**
      * Aturan filter arsip sesuai validator project.
      *
      * @return array<string, array<int, string>>

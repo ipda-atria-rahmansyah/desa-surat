@@ -111,6 +111,7 @@ class ModulePageController extends Controller
         return view('pages.rekap.index', [
             'detail' => $data['detail'],
             'categories' => $data['categories'],
+            'donutSegments' => $data['donutSegments'],
             'monthly' => $data['monthly'],
             'years' => $data['years'],
             'total' => $total,
