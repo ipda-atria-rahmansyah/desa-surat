@@ -192,4 +192,52 @@ class RekapitulasiSuratPageTest extends TestCase
             ->assertSee('Surat Keterangan Umum')
             ->assertSee('Surat Pindah');
     }
+
+    /** Filter opsional yang hilang atau kosong tidak boleh meneruskan null ke agregasi. */
+    public function test_rekap_page_accepts_missing_and_empty_optional_filters(): void
+    {
+        $user = User::factory()->operator()->create();
+        $fields = ['kategori', 'tanggal_mulai', 'tanggal_selesai', 'tahun', 'periode', 'persentase'];
+
+        $queries = [[]];
+        foreach ($fields as $field) {
+            $queries[] = [$field => ''];
+            $queries[] = array_fill_keys(array_values(array_diff($fields, [$field])), '');
+        }
+
+        foreach ($queries as $query) {
+            $this->actingAs($user)->get(route('rekap.index', $query))->assertOk();
+        }
+    }
+
+    /** Ekspor CSV memakai kontrak filter yang sama saat URL bersih atau parameter kosong. */
+    public function test_rekap_csv_accepts_missing_and_empty_optional_filters(): void
+    {
+        $user = User::factory()->operator()->create();
+
+        foreach ([[], ['persentase' => ''], ['periode' => ''], ['kategori' => ''], ['tahun' => '']] as $query) {
+            $this->actingAs($user)
+                ->get(route('rekap.export', $query))
+                ->assertOk()
+                ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        }
+    }
+
+    /** Nilai filter yang tidak valid ditolak dengan validasi 422/redirect, bukan TypeError 500. */
+    public function test_invalid_rekap_filters_do_not_produce_server_error(): void
+    {
+        $user = User::factory()->operator()->create();
+
+        foreach ([
+            ['persentase' => 'abc'],
+            ['periode' => 'xyz'],
+            ['tahun' => 'abcd'],
+        ] as $query) {
+            $this->actingAs($user)
+                ->get(route('rekap.index', $query))
+                ->assertRedirect();
+        }
+
+        $this->actingAs($user)->get(route('rekap.index', ['kategori' => '9999']))->assertOk();
+    }
 }

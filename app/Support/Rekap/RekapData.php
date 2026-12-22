@@ -2,6 +2,7 @@
 
 namespace App\Support\Rekap;
 
+use App\Models\KategoriSurat;
 use App\Models\Surat;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,25 +12,26 @@ use Illuminate\Support\Collection;
  * Menyediakan agregasi database bersama untuk halaman Rekapitulasi Surat.
  *
  * Scope selalu mencakup seluruh surat desa, mengecualikan status dibatalkan,
- * dan membatasi kategori pada empat key resmi sesuai alur-sistem.md bagian 6.
+ * dan membaca seluruh kategori dari master database sesuai keputusan M22.
  */
 class RekapData
 {
-    /** @var array<string, string> */
-    public const CATEGORIES = [
+    /** @var array<string, string> Pemetaan key lama ke nama master untuk kompatibilitas URL. */
+    private const LEGACY_CATEGORY_NAMES = [
         'kematian' => 'Surat Kematian',
         'kelahiran' => 'Surat Kelahiran',
         'keterangan_umum' => 'Surat Keterangan Umum',
         'pindah' => 'Surat Pindah',
     ];
 
-    /** @var array<string, string> */
-    public const CATEGORY_LABELS = [
-        'kematian' => 'Kematian',
-        'kelahiran' => 'Kelahiran',
-        'keterangan_umum' => 'Keterangan Umum',
-        'pindah' => 'Pindah',
-    ];
+    /** @var array<int, string> Label bulan Bahasa Indonesia. */
+    private const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    /** @return Collection<int, KategoriSurat> Kategori master terurut berdasarkan ID. */
+    public function categories(): Collection
+    {
+        return KategoriSurat::query()->orderBy('id_kategori_surat')->get();
+    }
 
     /**
      * Mengambil seluruh paket data rekap yang diperlukan controller halaman.
@@ -40,30 +42,35 @@ class RekapData
      */
     public function all(array $filters): array
     {
-        // Nilai kosong dari form dianggap sebagai pilihan "semua" agar filter
-        // detail tetap konsisten walaupun parameter tidak dikirim dari URL.
-        $filters = array_merge([
-            'periode' => 'semua',
-            'persentase' => 'semua',
-        ], $filters);
+        // Filter string dinormalisasi Form Request; fallback ini menjaga kontrak
+        // service untuk pemanggil internal/test yang mengirim array parsial.
+        $filters = array_merge(['kategori' => 'semua', 'periode' => 'semua', 'persentase' => 'semua'], $filters);
+        $filters['kategori'] = $this->resolveCategory($filters['kategori']);
+        $categories = $this->categories();
+        $globalFilters = $this->globalFilters($filters);
+        $globalPeriod = $this->globalPeriod($filters);
+        $globalRows = $this->rows($globalFilters, $globalPeriod, $categories);
+        $total = $globalRows->sum('jumlah');
         $period = $this->periodRange($filters);
-        // Total statistik harus berasal dari seluruh kategori pada scope waktu/kategori.
-        // Filter persentase hanya menyaring baris detail, bukan mengubah total surat.
-        $detail = $this->detail($filters, $period);
-        $total = $this->detail(array_merge($filters, ['persentase' => 'semua']), $period)->sum('jumlah');
+        $detail = $this->rows($globalFilters, $period, $categories, $filters['persentase']);
+        $selectedYear = $this->selectedYear($filters);
 
         return [
+            'categories' => $categories,
             'detail' => $detail,
             'total' => $total,
-            'monthly' => $this->monthly((int) ($filters['tahun'] ?? now('Asia/Jakarta')->year)),
+            'monthly' => $this->monthly($selectedYear, $globalFilters, $globalPeriod),
             'years' => $this->years(),
             'period' => $period,
-            'warga' => $this->countWithWarga($filters, $period),
+            'warga' => $this->countWithWarga($globalFilters, $globalPeriod),
+            'selectedYear' => $selectedYear,
+            'yearHint' => $this->yearHint($filters, $selectedYear),
+            'change' => $this->change($globalFilters, $globalPeriod, $total),
         ];
     }
 
     /**
-     * Menghasilkan detail empat kategori melalui satu query GROUP BY database.
+     * Menghasilkan detail seluruh kategori master melalui satu query GROUP BY database.
      *
      * @param  array<string, mixed>  $filters  Filter kategori, tanggal, periode, persentase.
      * @param  array{start: Carbon, end: Carbon}  $period  Rentang periode efektif.
@@ -71,30 +78,7 @@ class RekapData
      */
     public function detail(array $filters, array $period): Collection
     {
-        $counts = $this->baseQuery($filters, $period)
-            ->join('tbmaster_kategori_surat', 'tbtr_surat.kategori_surat_id', '=', 'tbmaster_kategori_surat.id_kategori_surat')
-            ->whereIn('tbmaster_kategori_surat.nama_kategori', array_values(self::CATEGORIES))
-            ->selectRaw('tbmaster_kategori_surat.nama_kategori, COUNT(*) AS total')
-            ->groupBy('tbmaster_kategori_surat.nama_kategori')
-            ->pluck('total', 'nama_kategori')
-            ->map(static fn (mixed $value): int => (int) $value);
-
-        $rows = collect(self::CATEGORIES)->map(function (string $name, string $key) use ($counts): array {
-            return [
-                'key' => $key,
-                'label' => self::CATEGORY_LABELS[$key],
-                'jumlah' => $counts->get($name, 0),
-                'persentase' => 0.0,
-            ];
-        })->values();
-
-        $total = $rows->sum('jumlah');
-
-        return $rows->map(function (array $row) use ($total): array {
-            $row['persentase'] = $total > 0 ? round(($row['jumlah'] / $total) * 100, 2) : 0.0;
-
-            return $row;
-        })->filter(fn (array $row): bool => $this->matchesPercentage($row['persentase'], $filters['persentase'] ?? 'semua'))->values();
+        return $this->rows($this->globalFilters($filters), $period, $this->categories(), (string) ($filters['persentase'] ?? 'semua'));
     }
 
     /**
@@ -104,26 +88,21 @@ class RekapData
      * @param  int  $year  Tahun kalender yang dipilih.
      * @return Collection<int, array{month: int, label: string, jumlah: int}>
      */
-    public function monthly(int $year): Collection
+    public function monthly(int $year, array $filters = [], ?array $period = null): Collection
     {
-        $counts = $this->baseQuery([], [
-            'start' => Carbon::create(1970, 1, 1, 0, 0, 0, 'Asia/Jakarta'),
-            'end' => Carbon::now('Asia/Jakarta')->endOfDay(),
-        ])
-            // created_at disimpan sebagai waktu database; batas string mencegah
-            // konversi timezone menggeser record ke tahun sebelumnya/berikutnya.
-            ->whereBetween('tbtr_surat.created_at', [
-                sprintf('%04d-01-01 00:00:00', $year),
-                sprintf('%04d-12-31 23:59:59', $year),
-            ])
-            ->selectRaw('MONTH(tbtr_surat.created_at) AS month_number, COUNT(*) AS total')
-            ->groupByRaw('MONTH(tbtr_surat.created_at)')
+        $period ??= $this->globalPeriod($filters);
+        $counts = $this->baseQuery($filters, $period)
+            ->whereBetween('tanggal_surat', [sprintf('%04d-01-01', $year), sprintf('%04d-12-31', $year)])
+            ->selectRaw('MONTH(tanggal_surat) AS month_number, COUNT(*) AS total')
+            ->groupByRaw('MONTH(tanggal_surat)')
             ->pluck('total', 'month_number');
+        $max = (int) $counts->max();
 
         return collect(range(1, 12))->map(fn (int $month): array => [
             'month' => $month,
-            'label' => Carbon::create($year, $month, 1)->locale('id')->translatedFormat('M'),
+            'label' => self::MONTH_LABELS[$month - 1],
             'jumlah' => (int) $counts->get($month, 0),
+            'tinggi' => $max > 0 && (int) $counts->get($month, 0) === $max,
         ]);
     }
 
@@ -137,8 +116,8 @@ class RekapData
         $current = (int) now('Asia/Jakarta')->year;
         $years = Surat::query()
             ->where('status', '!=', 'dibatalkan')
-            ->whereNotNull('created_at')
-            ->selectRaw('YEAR(created_at) AS year_number')
+            ->whereNotNull('tanggal_surat')
+            ->selectRaw('YEAR(tanggal_surat) AS year_number')
             ->distinct()
             ->pluck('year_number')
             ->map(fn ($year): int => (int) $year);
@@ -176,6 +155,32 @@ class RekapData
         return ['start' => $range[0], 'end' => $range[1]];
     }
 
+    /** @param array<string, mixed> $filters @return int Tahun grafik efektif. */
+    public function selectedYear(array $filters): int
+    {
+        if (($filters['tahun'] ?? '') !== '') {
+            return (int) $filters['tahun'];
+        }
+        $date = $filters['tanggal_selesai'] ?? $filters['tanggal_mulai'] ?? null;
+
+        return $date ? (int) Carbon::parse($date)->year : (int) now('Asia/Jakarta')->year;
+    }
+
+    /** @param array<string, mixed> $filters @param int $year @return string|null */
+    public function yearHint(array $filters, int $year): ?string
+    {
+        if (($filters['tahun'] ?? '') === '') {
+            return null;
+        }
+        foreach (['tanggal_mulai', 'tanggal_selesai'] as $field) {
+            if (($filters[$field] ?? '') !== '' && Carbon::parse($filters[$field])->year !== $year) {
+                return "Rentang tanggal di luar tahun {$year}";
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Membuat builder surat resmi dengan status dibatalkan dikecualikan.
      *
@@ -188,19 +193,10 @@ class RekapData
         $query = Surat::query()
             ->where('status', '!=', 'dibatalkan');
 
-        if (isset($filters['tahun']) && $filters['tahun'] !== '') {
-            // Filter tahun mengikuti created_at agar sama dengan grafik bulanan.
-            $query->whereBetween('tbtr_surat.created_at', [
-                sprintf('%04d-01-01 00:00:00', (int) $filters['tahun']),
-                sprintf('%04d-12-31 23:59:59', (int) $filters['tahun']),
-            ]);
-        } else {
-            // Filter tanggal lama tetap memakai tanggal surat sesuai kebutuhan arsip.
-            $query->whereBetween('tanggal_surat', [$period['start'], $period['end']]);
-        }
+        $query->whereBetween('tanggal_surat', [$period['start'], $period['end']]);
 
-        if (($filters['kategori'] ?? '') !== '') {
-            $query->whereHas('kategoriSurat', fn (Builder $category): Builder => $category->where('nama_kategori', self::CATEGORIES[$filters['kategori']]));
+        if (($filters['kategori'] ?? 'semua') !== 'semua') {
+            $query->where('kategori_surat_id', (int) $filters['kategori']);
         }
 
         return $query;
@@ -216,6 +212,72 @@ class RekapData
     private function countWithWarga(array $filters, array $period): int
     {
         return $this->baseQuery($filters, $period)->whereNotNull('warga_id')->count();
+    }
+
+    /** @param array<string, mixed> $filters @return array<string, mixed> */
+    private function globalFilters(array $filters): array
+    {
+        return [
+            'kategori' => $filters['kategori'] ?? 'semua',
+            'tanggal_mulai' => $filters['tanggal_mulai'] ?? '',
+            'tanggal_selesai' => $filters['tanggal_selesai'] ?? '',
+        ];
+    }
+
+    /** @param array<string, mixed> $filters @return array{start: Carbon, end: Carbon} */
+    private function globalPeriod(array $filters): array
+    {
+        return $this->periodRange(array_merge($filters, ['periode' => 'semua']));
+    }
+
+    /** @param mixed $value @return int|string */
+    private function resolveCategory(mixed $value): int|string
+    {
+        if ($value === null || $value === '' || $value === 'semua') {
+            return 'semua';
+        }
+        if (is_string($value) && isset(self::LEGACY_CATEGORY_NAMES[$value])) {
+            $id = KategoriSurat::query()->where('nama_kategori', self::LEGACY_CATEGORY_NAMES[$value])->value('id_kategori_surat');
+
+            return $id ? (int) $id : 'semua';
+        }
+        if (is_numeric($value) && KategoriSurat::query()->whereKey((int) $value)->exists()) {
+            return (int) $value;
+        }
+
+        return 'semua';
+    }
+
+    /** @param array<string, mixed> $filters @param array{start: Carbon, end: Carbon} $period @param Collection<int, KategoriSurat> $categories @param string $percentageFilter @return Collection<int, array<string, mixed>> */
+    private function rows(array $filters, array $period, Collection $categories, string $percentageFilter = 'semua'): Collection
+    {
+        $counts = $this->baseQuery($filters, $period)
+            ->selectRaw('kategori_surat_id, COUNT(*) AS total')->groupBy('kategori_surat_id')
+            ->pluck('total', 'kategori_surat_id')->map(fn (mixed $value): int => (int) $value);
+        $rows = $categories->map(fn (KategoriSurat $category): array => [
+            'key' => (string) $category->getKey(), 'id' => $category->getKey(), 'label' => $category->nama_kategori,
+            'jumlah' => $counts->get($category->getKey(), 0), 'persentase' => 0.0,
+        ]);
+        $total = $rows->sum('jumlah');
+
+        return $rows->map(function (array $row) use ($total): array {
+            $row['persentase'] = $total > 0 ? round(($row['jumlah'] / $total) * 100, 2) : 0.0;
+
+            return $row;
+        })->filter(fn (array $row): bool => $this->matchesPercentage($row['persentase'], $percentageFilter))->values();
+    }
+
+    /** @param array<string, mixed> $filters @param array{start: Carbon, end: Carbon} $period @param int $total @return float */
+    private function change(array $filters, array $period, int $total): float
+    {
+        if (($filters['tanggal_mulai'] ?? '') === '' && ($filters['tanggal_selesai'] ?? '') === '') {
+            return 0.0;
+        }
+        $days = $period['start']->diffInDays($period['end']) + 1;
+        $previous = ['start' => $period['start']->copy()->subDays($days), 'end' => $period['start']->copy()->subDay()->endOfDay()];
+        $previousTotal = $this->baseQuery($filters, $previous)->count();
+
+        return $previousTotal > 0 ? round((($total - $previousTotal) / $previousTotal) * 100, 2) : ($total > 0 ? 100.0 : 0.0);
     }
 
     /**

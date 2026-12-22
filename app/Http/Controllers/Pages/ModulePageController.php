@@ -57,9 +57,9 @@ class ModulePageController extends Controller
      */
     public function arsip(FilterArsipRequest $request): View
     {
-        $filters = $request->validated();
+        $filters = $request->filters();
         $query = Surat::query()
-            ->with(['warga', 'jenisSurat','pembuat', 'pembatalan.user'])
+            ->with(['warga', 'jenisSurat', 'pembuat', 'pembatalan.user'])
             ->latest('tanggal_surat');
 
         if (($filters['q'] ?? '') !== '') {
@@ -92,7 +92,7 @@ class ModulePageController extends Controller
     }
 
     /**
-     * Menampilkan rekap arsip berdasarkan empat kategori resmi dan periode.
+     * Menampilkan rekap arsip berdasarkan kategori master dan filter tervalidasi.
      *
      * Tanpa filter tanggal, periode dibatasi 30 hari terakhir agar halaman
      * mengikuti kebutuhan laporan terbaru. Pengelompokan dilakukan setelah
@@ -110,16 +110,18 @@ class ModulePageController extends Controller
 
         return view('pages.rekap.index', [
             'detail' => $data['detail'],
+            'categories' => $data['categories'],
             'monthly' => $data['monthly'],
             'years' => $data['years'],
             'total' => $total,
             'suratUntukWarga' => $data['warga'],
             // Clamp sebagai perlindungan tampilan; total dan jumlah warga kini memakai scope sama.
             'suratLainnya' => max(0, $total - $data['warga']),
-            'change' => 0,
+            'change' => $data['change'],
             'startDate' => $period['start'],
             'endDate' => $period['end'],
-            'selectedYear' => (int) ($filters['tahun'] ?? now('Asia/Jakarta')->year),
+            'selectedYear' => $data['selectedYear'],
+            'yearHint' => $data['yearHint'],
             'selectedCategory' => $filters['kategori'] ?? '',
         ]);
     }
