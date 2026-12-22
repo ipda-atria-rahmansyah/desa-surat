@@ -634,14 +634,15 @@ body {
 .app-rekap-donut-segment { stroke: var(--app-primary); stroke-width: 8; }
 .app-rekap-legend { min-width: 220px; }
 .app-rekap-swatch { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 50%; }
-.app-rekap-color-0 { background: var(--app-primary); }
-.app-rekap-color-1 { background: var(--app-success); }
-.app-rekap-color-2 { background: var(--app-warning); }
-.app-rekap-color-3 { background: var(--app-danger); }
-.app-rekap-color-4 { background: var(--app-info); }
-.app-rekap-color-5 { background: var(--app-purple); }
-.app-rekap-color-6 { background: var(--app-orange); }
-.app-rekap-color-7 { background: var(--app-teal); }
+/* Palet berindeks dipakai bersama oleh segmen SVG dan swatch legend rekap. */
+.app-rekap-color-0 { background: var(--app-donut-people); stroke: var(--app-donut-people); }
+.app-rekap-color-1 { background: var(--app-donut-business); stroke: var(--app-donut-business); }
+.app-rekap-color-2 { background: var(--app-donut-welfare); stroke: var(--app-donut-welfare); }
+.app-rekap-color-3 { background: var(--app-donut-other); stroke: var(--app-donut-other); }
+.app-rekap-color-4 { background: var(--app-primary-dark); stroke: var(--app-primary-dark); }
+.app-rekap-color-5 { background: var(--app-stat-blue); stroke: var(--app-stat-blue); }
+.app-rekap-color-6 { background: var(--app-stat-orange); stroke: var(--app-stat-orange); }
+.app-rekap-color-7 { background: var(--app-stat-purple); stroke: var(--app-stat-purple); }
 .app-rekap-months { min-height: 190px; }
 .app-rekap-bar { width: min(48px, 100%); min-height: 12px; border-radius: 6px 6px 0 0; background: var(--app-primary); }
 .app-rekap-bar--empty { opacity: .3; }
