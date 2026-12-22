@@ -90,13 +90,13 @@
             {{-- Grafik Donat / Kategori --}}
             <div class="col-12 col-xl-6">
                 <div class="card app-card h-100">
-                    <div class="card-body">
+                    <div class="card-body d-flex flex-column">
                         <h2 class="app-card-title fw-semibold mb-3">
                             <i class="bi bi-pie-chart-fill text-primary me-2" aria-hidden="true"></i>Grafik Surat per
                             Kategori
                         </h2>
                         <div
-                            class="app-rekap-pie-wrap d-flex flex-column flex-md-row align-items-center justify-content-center gap-4">
+                            class="app-rekap-pie-wrap flex-grow-1 d-flex flex-column flex-md-row align-items-center justify-content-center gap-4">
                             <div
                                 class="app-rekap-svg-wrap position-relative d-inline-flex align-items-center justify-content-center flex-shrink-0">
                                 <svg class="app-rekap-pie" viewBox="0 0 42 42" role="img"
